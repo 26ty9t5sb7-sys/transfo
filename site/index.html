@@ -1426,6 +1426,29 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
 .form-row > * { flex: 1 1 130px; min-width: 0; }
 .chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin-top: 8px; }
 .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+.week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-bottom: 12px; }
+.wday { border: 1.5px solid var(--border); border-radius: 12px; padding: 7px 2px; text-align: center; background: var(--bg-card); min-width: 0; }
+.wday .wd-name { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.wday .wd-num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; margin: 1px 0 2px; }
+.wday .wd-state { font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wday.gym { border-color: var(--purple); background: rgba(139,92,246,.07); }
+.wday.gym .wd-state { color: var(--purple-deep); font-weight: 700; }
+.wday.done { border-color: var(--pink); background: rgba(244,114,182,.12); }
+.wday.done .wd-state { color: var(--pink-deep); font-weight: 700; }
+.wday.abs { background: rgba(6,182,212,.08); }
+.wday.today { box-shadow: var(--glow-pink); border-width: 2px; }
+.wday[role=button] { cursor: pointer; }
+.session-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.session-card { text-align: left; border: 1.5px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); padding: 16px; cursor: pointer; font-family: inherit; transition: var(--transition); box-shadow: var(--shadow); min-width: 0; }
+.session-card:hover { border-color: var(--purple-mid); }
+.session-card.reco { border: 2px solid var(--pink); box-shadow: var(--glow-pink); }
+.session-card .sc-head { display: flex; align-items: center; gap: 10px; }
+.session-card .sc-icon { font-size: 26px; }
+.session-card .sc-name { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 17px; }
+.session-card .sc-why { font-size: 13px; line-height: 1.5; margin-top: 4px; }
+.session-card .sc-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 8px; line-height: 1.4; }
+@media (max-width: 400px) { .wday .wd-state { font-size: 9px; } .wday { padding: 6px 1px; } }
 .page > *, .grid-2 > *, .grid-3 > *, .card { min-width: 0; }
 #mensTable { display: block; overflow-x: auto; max-width: 100%; }
 @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr !important; } }
@@ -1892,15 +1915,7 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
       ==================================================== -->
       <div class="page" id="page-workout">
         <div id="todayBanner"></div>
-        <div class="tab-bar" id="sessionTabs"></div>
-        <div class="tab-bar" id="workoutTabs" style="display:none;">
-          <button class="tab-item active" onclick="selectWorkoutDay(0,this)">Jour 1<br><small>Fessiers</small></button>
-          <button class="tab-item" onclick="selectWorkoutDay(1,this)">Jour 2<br><small>Core</small></button>
-          <button class="tab-item" onclick="selectWorkoutDay(2,this)">Jour 3<br><small>Cuisses</small></button>
-          <button class="tab-item" onclick="selectWorkoutDay(3,this)">Jour 4<br><small>Repos</small></button>
-          <button class="tab-item" onclick="selectWorkoutDay(4,this)">Jour 5<br><small>Volume</small></button>
-          <button class="tab-item" onclick="selectWorkoutDay(5,this)">Jour 6<br><small>Ischios</small></button>
-        </div>
+        <div id="weekPicker"></div>
         <div id="workoutContent"></div>
       </div>
 
@@ -5036,29 +5051,8 @@ function renderDashboard() {
 // ============================================================
 // PROGRAMME (dos-friendly) + SÉANCES
 // ============================================================
-// Bibliothèque : l'ancien programme Jour 1 à 6 reste accessible
-function selectWorkoutDay(idx) {
-  state.currentWorkoutDay = idx;
-  state.workoutView = 'lib';
-  save();
-  renderWorkout();
-}
-function renderWorkout() {
-  renderTodayBanner('todayBanner', true);
-  if (!state.workoutView) state.workoutView = todayPlan().letter || nextSession().letter || 'A';
-  const v = state.workoutView;
-  const tabs = $id('sessionTabs');
-  if (tabs) tabs.innerHTML = ['A', 'B'].map(L => `<button class="tab-item ${v === L ? 'active' : ''}" onclick="selectSessionView('${L}')">Séance ${L}<br><small>${SESSIONS[L].short}</small></button>`).join('')
-    + `<button class="tab-item ${v === 'lib' ? 'active' : ''}" onclick="selectSessionView('lib')">Bibliothèque<br><small>Jours 1 à 6</small></button>`;
-  const lib = $id('workoutTabs');
-  if (lib) {
-    lib.style.display = v === 'lib' ? '' : 'none';
-    lib.querySelectorAll('.tab-item').forEach((t, i) => t.classList.toggle('active', i === state.currentWorkoutDay));
-  }
-  if (v === 'lib') renderWorkoutDay(state.currentWorkoutDay);
-  else renderSession(v);
-}
-function selectSessionView(v) { state.workoutView = v; save(); renderWorkout(); }
+// (Programme : voir renderWorkout() dans le bloc V3 — semaine + choix de séance)
+function selectWorkoutDay(idx) { state.workoutView = null; renderWorkout(); }
 function sessionMeta(dayIdx) {
   const k = 'day' + dayIdx;
   if (!state.sessionMeta[k]) state.sessionMeta[k] = { pain: 0, dome: false };
@@ -5670,7 +5664,7 @@ async function init() {
 // V3 — RYTHME HEBDO, MODES, ABSENCES, JOUR DIFFICILE,
 //      SÉANCES A/B, DOUBLE PROGRESSION, DÉCHARGE, QUESTIONS KINÉ
 // ============================================================
-PAGE_TITLES.workout = ['Programme d\'entraînement', 'Séances A et B · bibliothèque'];
+PAGE_TITLES.workout = ['Programme d\'entraînement', 'Ta semaine · choisis ta séance du jour'];
 PAGE_TITLES.strategie = ['Ma stratégie', 'Rythme, modes, phases et sécurité'];
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -5690,9 +5684,12 @@ const DEFAULT_KINE_QUESTIONS = [
   'Peux-tu valider les exercices de mes séances A et B ?',
   'Diastasis : où en est mon écart, et qu\'est-ce que je surveille ?'
 ];
+// Catalogue des 5 séances : tu choisis le jour même, l'appli conseille.
+const SESSION_ORDER = ['lourds', 'volume', 'ischios', 'cuisses', 'core'];
 const SESSIONS = {
-  A: {
+  lourds: {
     short: 'Fessiers lourds', name: 'Fessiers lourds dos soutenu + core', icon: '🍑', duration: '≈ 45 à 55 min',
+    why: 'Peu de répétitions, plus de charge, dos toujours calé : pour rendre les fessiers plus forts.',
     exercises: [
       { id: 'hipthrust', name: 'Hip Thrust', sets: 4, min: 8, max: 12, load: true, group: 'fessiers', tip: 'Haut du dos calé contre le banc, menton rentré, côtes basses. Expire en montant. En haut, bassin neutre : tu ne cambres pas.', alt: 'Glute bridge au sol, haltère posé sur le bassin' },
       { id: 'legpress_hauts', name: 'Leg Press (pieds hauts et écartés)', sets: 3, min: 10, max: 12, load: true, group: 'fessiers', tip: 'Dos et bassin plaqués contre le dossier, expire en poussant. Descends seulement tant que le bas du dos reste collé.', alt: 'Hip thrust machine ou glute bridge lesté' },
@@ -5701,29 +5698,78 @@ const SESSIONS = {
       { id: 'vacuum', name: 'Vacuum', sets: 3, min: 5, max: 8, unit: 'tenues de 5 s', load: false, group: 'core', tip: 'Expire, rentre le nombril vers la colonne, tiens 5 s sans bloquer la respiration.', alt: 'Respiration diaphragmatique, expiration longue' }
     ]
   },
-  B: {
-    short: 'Fessiers volume', name: 'Fessiers volume + cuisses douces + core', icon: '✨', duration: '≈ 45 à 55 min',
+  volume: {
+    short: 'Fessiers volume', name: 'Fessiers volume + core', icon: '✨', duration: '≈ 45 à 50 min',
+    why: 'Plus de répétitions, charges moyennes : pour faire travailler le muscle longtemps et le dessiner.',
     exercises: [
       { id: 'hipthrust_uni', name: 'Hip Thrust unilatéral', sets: 3, min: 10, max: 12, unit: 'par jambe', load: true, group: 'fessiers', tip: 'Haut du dos calé, bassin bien horizontal, expire en montant.', alt: 'Glute bridge au sol (deux jambes)' },
-      { id: 'pullthrough', name: 'Pull-through poulie', sets: 3, min: 12, max: 15, load: true, group: 'fessiers', tip: 'Charnière de hanches, dos neutre, ventre gainé : ce sont les fessiers qui ramènent le bassin.', alt: 'Glute bridge lesté au sol' },
-      {
-        gate: 'squat',
-        off: { id: 'legpress_b', name: 'Leg Press (pieds largeur d\'épaules)', sets: 3, min: 10, max: 12, load: true, group: 'cuisses', tip: 'Dos plaqué contre le dossier, amplitude confortable. Le step-up et le goblet squat attendent l\'accord de ton kiné.', alt: 'Leg extension légère' },
-        on: { id: 'stepup', name: 'Step Up bas', sets: 3, min: 10, max: 12, unit: 'par jambe', load: true, group: 'cuisses', tip: 'Marche basse, pousse dans le talon, buste droit, expire en montant.', alt: 'Goblet Squat léger (haltère contre la poitrine, dos neutre)' }
-      },
+      { id: 'glutebridge', name: 'Glute Bridge', sets: 3, min: 15, max: 20, load: true, group: 'fessiers', tip: 'Au sol, dos posé, haltère ou disque sur le bassin. Expire en montant, côtes basses.', alt: 'Glute bridge sans charge, pause de 2 s en haut' },
       { id: 'kickback', name: 'Kickback poulie', sets: 3, min: 12, max: 15, unit: 'par jambe', load: true, group: 'fessiers', tip: 'Buste stable, tu ne cambres pas en fin de mouvement.', alt: 'Donkey kicks au sol' },
+      { id: 'abduction', name: 'Abduction machine', sets: 3, min: 15, max: 20, load: true, group: 'fessiers', tip: 'Dos calé contre le dossier, mouvement lent et contrôlé.', alt: 'Abduction à la poulie ou avec un élastique' },
       { id: 'birddog', name: 'Bird Dog', sets: 2, min: 6, max: 10, unit: 'par côté', load: false, group: 'core', tip: 'Dos neutre comme une table, expire en allongeant bras et jambe.', alt: 'Bird dog jambe seule' },
       { id: 'heelslides', name: 'Heel Slides', sets: 2, min: 8, max: 12, unit: 'par côté', load: false, group: 'core', tip: 'Bas du dos posé, expire en faisant glisser le talon.', alt: 'Bascule du bassin' }
     ]
+  },
+  ischios: {
+    short: 'Ischios et fessiers', name: 'Arrière des cuisses et fessiers + core', icon: '💎', duration: '≈ 40 à 50 min',
+    why: 'L\'arrière des cuisses et le bas des fessiers, sans charge sur le dos.',
+    exercises: [
+      { id: 'pullthrough', name: 'Pull-through poulie', sets: 3, min: 12, max: 15, load: true, group: 'fessiers', tip: 'Charnière de hanches, dos neutre, ventre gainé : ce sont les fessiers qui ramènent le bassin.', alt: 'Glute bridge lesté au sol' },
+      { id: 'legcurl', name: 'Leg Curl machine', sets: 3, min: 10, max: 12, load: true, group: 'cuisses', tip: 'Assise de préférence, dos calé. Remonte lentement, sans à-coups.', alt: 'Glute bridge talons posés loin, sans charge' },
+      { id: 'hipthrust_uni', name: 'Hip Thrust unilatéral', sets: 3, min: 10, max: 12, unit: 'par jambe', load: true, group: 'fessiers', tip: 'Haut du dos calé, bassin bien horizontal, expire en montant.', alt: 'Glute bridge au sol (deux jambes)' },
+      { id: 'abduction', name: 'Abduction machine', sets: 2, min: 15, max: 20, load: true, group: 'fessiers', tip: 'Dos calé contre le dossier, mouvement lent et contrôlé.', alt: 'Abduction à la poulie ou avec un élastique' },
+      { id: 'deadbug', name: 'Dead Bug', sets: 2, min: 6, max: 10, unit: 'par côté', load: false, group: 'core', tip: 'Bas du dos plaqué au sol, expire en étendant la jambe. Si un dôme apparaît, réduis l\'amplitude.', alt: 'Heel slides (le talon glisse au sol)' }
+    ]
+  },
+  cuisses: {
+    short: 'Cuisses', name: 'Cuisses douces + core', icon: '🦵', duration: '≈ 40 à 50 min', gate: 'squat',
+    why: 'L\'avant des cuisses, à la machine dos calé. Step-up et goblet squat seulement après l\'accord de ta kiné.',
+    exercises: [
+      {
+        gate: 'squat',
+        off: { id: 'legpress_b', name: 'Leg Press (pieds largeur d\'épaules)', sets: 3, min: 10, max: 12, load: true, group: 'cuisses', tip: 'Dos plaqué contre le dossier, amplitude confortable.', alt: 'Leg extension légère' },
+        on: { id: 'stepup', name: 'Step Up bas', sets: 3, min: 10, max: 12, unit: 'par jambe', load: true, group: 'cuisses', tip: 'Marche basse, pousse dans le talon, buste droit, expire en montant.', alt: 'Leg press, pieds largeur d\'épaules' }
+      },
+      {
+        gate: 'squat',
+        off: { id: 'legext', name: 'Leg Extension machine', sets: 3, min: 12, max: 15, load: true, group: 'cuisses', tip: 'Dos calé contre le dossier, monte et descends lentement.', alt: 'Leg press légère' },
+        on: { id: 'goblet', name: 'Goblet Squat léger', sets: 3, min: 10, max: 12, load: true, group: 'cuisses', tip: 'Haltère contre la poitrine, dos neutre, descends seulement jusqu\'où le dos reste droit. Expire en remontant.', alt: 'Leg press, pieds largeur d\'épaules' }
+      },
+      { id: 'legcurl', name: 'Leg Curl machine', sets: 3, min: 10, max: 12, load: true, group: 'cuisses', tip: 'Assise de préférence, dos calé. Remonte lentement, sans à-coups.', alt: 'Glute bridge talons posés loin, sans charge' },
+      { id: 'abduction', name: 'Abduction machine', sets: 2, min: 15, max: 20, load: true, group: 'fessiers', tip: 'Dos calé contre le dossier, mouvement lent et contrôlé.', alt: 'Abduction à la poulie ou avec un élastique' },
+      { id: 'heelslides', name: 'Heel Slides', sets: 2, min: 8, max: 12, unit: 'par côté', load: false, group: 'core', tip: 'Bas du dos posé, expire en faisant glisser le talon.', alt: 'Bascule du bassin' }
+    ]
+  },
+  core: {
+    short: 'Core et posture', name: 'Core, posture et marche douce', icon: '🫁', duration: '≈ 30 à 40 min',
+    why: 'Ventre, dos et posture, sans charge. Parfait pour un jour difficile ou une séance douce.',
+    exercises: [
+      { id: 'vacuum', name: 'Vacuum', sets: 3, min: 5, max: 8, unit: 'tenues de 5 s', load: false, group: 'core', tip: 'Expire, rentre le nombril vers la colonne, tiens 5 s sans bloquer la respiration.', alt: 'Respiration diaphragmatique, expiration longue' },
+      { id: 'deadbug', name: 'Dead Bug', sets: 3, min: 6, max: 10, unit: 'par côté', load: false, group: 'core', tip: 'Bas du dos plaqué au sol, expire en étendant la jambe. Si un dôme apparaît, réduis l\'amplitude.', alt: 'Heel slides (le talon glisse au sol)' },
+      { id: 'birddog', name: 'Bird Dog', sets: 3, min: 6, max: 10, unit: 'par côté', load: false, group: 'core', tip: 'Dos neutre comme une table, expire en allongeant bras et jambe.', alt: 'Bird dog jambe seule' },
+      { id: 'heelslides', name: 'Heel Slides', sets: 3, min: 8, max: 12, unit: 'par côté', load: false, group: 'core', tip: 'Bas du dos posé, expire en faisant glisser le talon.', alt: 'Bascule du bassin' },
+      { id: 'bridge_pdc', name: 'Pont fessier sans charge', sets: 3, min: 12, max: 15, load: false, group: 'fessiers', tip: 'Dos posé, expire en montant, pause de 2 s en haut.', alt: 'Bascule du bassin' },
+      { id: 'marche', name: 'Marche douce', sets: 1, min: 15, max: 20, unit: 'min', load: false, group: 'cardio', tip: 'Tapis plat ou dehors, à une allure où tu peux parler.', alt: 'Vélo doux' }
+    ]
   }
 };
-const GROUP_LABELS = { fessiers: 'Fessiers', cuisses: 'Cuisses', core: 'Core' };
+// Anciennes séances (A/B et bibliothèque Jour 1 à 6) -> type actuel
+const LEGACY_SESSION = { A: 'lourds', B: 'volume' };
+const LEGACY_DAYIDX = { 0: 'lourds', 1: 'core', 2: 'cuisses', 4: 'volume', 5: 'ischios' };
+function typeOfLog(l) {
+  if (!l) return null;
+  if (SESSIONS[l.session]) return l.session;
+  if (LEGACY_SESSION[l.session]) return LEGACY_SESSION[l.session];
+  if (l.dayIdx != null && LEGACY_DAYIDX[l.dayIdx]) return LEGACY_DAYIDX[l.dayIdx];
+  return null;
+}
+const GROUP_LABELS = { fessiers: 'Fessiers', cuisses: 'Cuisses', core: 'Core', cardio: 'Cardio doux' };
 const GROUP_COLORS = { fessiers: '#F472B6', cuisses: '#8B5CF6', core: '#06B6D4' };
 const NAME_GROUP = {
-  'hip thrust': 'fessiers', 'hip thrust unilatéral': 'fessiers', 'glute bridge': 'fessiers', 'frog pumps': 'fessiers',
+  'hip thrust': 'fessiers', 'hip thrust unilatéral': 'fessiers', 'glute bridge': 'fessiers', 'frog pumps': 'fessiers', 'pont fessier sans charge': 'fessiers',
   'abduction machine': 'fessiers', 'kickback poulie': 'fessiers', 'pull-through poulie': 'fessiers', 'leg press (pieds hauts et écartés)': 'fessiers',
   'leg press (pieds largeur d\'épaules)': 'cuisses', 'goblet squat léger': 'cuisses', 'step up bas': 'cuisses', 'fentes arrière': 'cuisses',
-  'squat pulse (poids du corps)': 'cuisses', 'leg curl machine': 'cuisses',
+  'squat pulse (poids du corps)': 'cuisses', 'leg curl machine': 'cuisses', 'leg extension machine': 'cuisses',
   'vacuum': 'core', 'dead bug': 'core', 'bird dog': 'core', 'heel slides': 'core'
 };
 function groupOf(name) { return NAME_GROUP[String(name || '').toLowerCase()] || null; }
@@ -5758,7 +5804,7 @@ function normalizeV3() {
   if (!('thirdUntil' in state.suggest)) state.suggest.thirdUntil = null;
   if (!state.deload || typeof state.deload !== 'object') state.deload = {};
   ['start', 'end', 'anchor'].forEach(k => { if (!(k in state.deload)) state.deload[k] = null; });
-  if (!['A', 'B', 'lib'].includes(state.workoutView)) state.workoutView = null;
+  if (!SESSIONS[state.workoutView]) state.workoutView = null;   // null = vue semaine + choix
 }
 
 // ---------- Absences, jours difficiles, reprise, décharge ----------
@@ -5827,24 +5873,38 @@ function sessionContext(d) {
 }
 
 // ---------- Planning ----------
-function letterForDate(d) {
-  const i = state.schedule.days.indexOf(weekdayOf(d));
-  return i < 0 ? null : (i % 2 === 0 ? 'A' : 'B');
-}
-function scheduleText() { return state.schedule.days.map(d => WEEKDAYS[d] + ' (' + letterForDate(addDays(weekStart(todayStr()), (d + 6) % 7)) + ')').join(', '); }
+function isGymDay(d) { return state.schedule.days.includes(weekdayOf(d)); }
+function scheduleText() { return state.schedule.days.map(d => WEEKDAYS[d]).join(', ') + ' (' + state.schedule.days.length + ' séances par semaine)'; }
 function nextSession() {
   const t = todayStr();
   for (let i = 1; i <= 21; i++) {
     const d = addDays(t, i);
-    const L = letterForDate(d);
-    if (L && !absenceOn(d)) return { date: d, letter: L };
+    if (isGymDay(d) && !absenceOn(d)) return { date: d };
   }
-  return { date: null, letter: null };
+  return { date: null };
+}
+// Séance conseillée : varier dans la semaine, jamais la même que la dernière fois
+function lastSessionType(beforeDate) {
+  const l = sortedLogs().filter(x => !beforeDate || x.date < beforeDate).filter(x => typeOfLog(x)).slice(-1)[0];
+  return l ? typeOfLog(l) : null;
+}
+function recommendFor(d) {
+  d = d || todayStr();
+  const ctx = sessionContext(d);
+  if (ctx.hard) return 'core';
+  const ws = weekStart(d);
+  const doneWeek = new Set(state.workoutLogs.filter(l => weekStart(l.date) === ws && l.date <= d).map(typeOfLog).filter(Boolean));
+  const last = lastSessionType(d) || null;
+  const cand = ['lourds', 'volume', 'ischios', 'cuisses'].filter(k => !doneWeek.has(k) && k !== last);
+  if (cand.length) return cand[0];
+  const any = ['lourds', 'volume', 'ischios', 'cuisses', 'core'].find(k => k !== last);
+  return any || 'lourds';
 }
 function todayPlan() {
   const t = todayStr();
   const ctx = sessionContext(t);
-  const letter = letterForDate(t);
+  const gym = isGymDay(t);
+  const letter = gym ? recommendFor(t) : null;   // séance conseillée du jour
   const done = logsOn(t).length > 0;
   let title, sub;
   if (ctx.mode === 'vacances') {
@@ -5853,22 +5913,26 @@ function todayPlan() {
   } else if (ctx.hard && ctx.hard.choice === 'routine') {
     title = 'Aujourd\'hui : routine seulement';
     sub = 'Jour difficile : ça ne compte pas comme un échec. ' + SHORT_ROUTINE_TXT;
-  } else if (!letter) {
+  } else if (!gym) {
     title = 'Aujourd\'hui : routine seulement';
     const wd = weekdayOf(t);
-    sub = (GYM_DAYS.includes(wd) ? 'Pas de séance prévue aujourd\'hui.' : 'Jour maison.') + ' Routine de 10 min.';
+    sub = (GYM_DAYS.includes(wd) ? 'Pas de salle prévue aujourd\'hui.' : 'Jour maison.') + ' Routine de 10 min.';
     const nx = nextSession();
-    if (nx.date) sub += ' Prochaine séance : ' + WEEKDAYS[weekdayOf(nx.date)] + ' (séance ' + nx.letter + ').';
+    if (nx.date) sub += ' Prochain jour de salle : ' + WEEKDAYS[weekdayOf(nx.date)] + '.';
   } else {
-    title = 'Aujourd\'hui : séance ' + letter;
-    sub = SESSIONS[letter].name;
+    title = 'Aujourd\'hui : jour de salle';
+    sub = 'Choisis ta séance. Conseillée : ' + SESSIONS[letter].icon + ' ' + SESSIONS[letter].short;
     if (ctx.hard) sub += ' · version douce (jour difficile)';
     else if (ctx.mode === 'doux') sub += ctx.short ? ' · version courte et douce' : ' · version douce';
     else if (ctx.mode === 'reprise') sub += ' · reprise douce';
     else if (ctx.deload) sub += ' · semaine de décharge';
   }
-  if (done) sub = '✓ Séance faite aujourd\'hui. ' + sub;
-  return { letter: ctx.hideSessions ? null : letter, title, sub, ctx, done };
+  if (done) {
+    const names = logsOn(t).map(l => typeOfLog(l) ? SESSIONS[typeOfLog(l)].short : l.dayName).join(', ');
+    title = 'Aujourd\'hui : ' + names + ' ✓';
+    sub = 'Séance faite, bravo. La routine de 10 min reste à faire si ce n\'est pas déjà fait.';
+  }
+  return { letter: ctx.hideSessions ? null : letter, gym: gym && !ctx.hideSessions, title, sub, ctx, done };
 }
 
 function todayBannerHtml(inWorkout) {
@@ -5884,14 +5948,14 @@ function todayBannerHtml(inWorkout) {
         <div class="tb-sub">${p.sub}</div>
       </div>
       <div class="chip-row">
-        ${!inWorkout && p.letter ? `<button class="btn btn-primary" style="padding:8px 14px;font-size:13px;" onclick="openSession('${p.letter}')">Commencer</button>` : ''}
-        ${!inWorkout && !p.letter ? `<button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="showPage('diastasis')">🫁 Routine</button>` : ''}
+        ${!inWorkout && p.gym && !p.done ? `<button class="btn btn-primary" style="padding:8px 14px;font-size:13px;" onclick="openSession(null)">Choisir ma séance</button>` : ''}
+        ${!inWorkout && (!p.gym || p.done) ? `<button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="showPage('diastasis')">🫁 Routine</button>` : ''}
         <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="openHardDay()">${hardLbl}</button>
       </div>
     </div>${extra}`;
 }
 function renderTodayBanner(id, inWorkout) { const el = $id(id); if (el) el.innerHTML = todayBannerHtml(inWorkout); }
-function openSession(L) { state.workoutView = L; save(); showPage('workout'); }
+function openSession(k) { state.workoutView = SESSIONS[k] ? k : null; save(); showPage('workout'); }
 
 // ---------- Jour difficile ----------
 let _hardReason = '';
@@ -5968,11 +6032,11 @@ function weekSummary() {
   const days = WEEK_ORDER.map(wd => {
     const d = addDays(ws, (wd + 6) % 7);
     const abs = absenceOn(d);
-    const L = letterForDate(d);
-    const sched = !!L && !abs && state.mode !== 'vacances';
+    const sched = isGymDay(d) && !abs && state.mode !== 'vacances';
     if (sched) planned++;
     if (routineCount(d) >= 3) routine++;
-    return { d, wd, L: sched ? L : null, abs: !!abs, done: logsOn(d).length > 0, hard: !!state.hardDays[d], today: d === t };
+    const types = logsOn(d).map(typeOfLog);
+    return { d, wd, gym: sched, home: !GYM_DAYS.includes(wd), abs: !!abs, done: types.length > 0, types, hard: !!state.hardDays[d], today: d === t, past: d < t };
   });
   if (state.mode === 'doux' && state.douxShort) planned = Math.min(planned, 1);
   const done = state.workoutLogs.filter(l => weekStart(l.date) === ws).length;
@@ -5991,16 +6055,23 @@ function renderWeekCard() {
   const m = MODES[state.mode];
   el.innerHTML = `
     <div class="section-header mb-4"><div class="section-title">Cette semaine</div><span class="badge ${m.badge}">${m.icon} ${m.label}</span></div>
-    <div class="chip-row" style="margin-bottom:12px;">${w.days.map(x => {
-      const mark = x.done ? '✓' : x.abs ? '🏖️' : x.hard ? '🌧️' : x.L ? x.L : '·';
-      return `<span class="chip ${x.today ? 'active' : ''}" style="cursor:default;padding:6px 9px;" title="${WEEKDAYS[x.wd]}">${WEEKDAYS_SHORT[x.wd]} ${mark}</span>`;
-    }).join('')}</div>
+    ${weekStripHtml(w, false)}
     <div class="stat-row"><span class="stat-name">Séances prévues</span><span class="stat-val">${w.planned}</span></div>
     <div class="stat-row"><span class="stat-name">Séances faites</span><span class="stat-val">${w.done} / ${w.planned}</span></div>
     <div class="progress-track" style="margin:4px 0 8px;"><div class="progress-fill" style="width:${pct}%"></div></div>
     <div class="stat-row"><span class="stat-name">Routine (jours)</span><span class="stat-val">${w.routine}</span></div>
     <div class="stat-row"><span class="stat-name">Prochaine absence</span><span class="stat-val" style="text-align:right;">${absTxt}</span></div>
-    <div class="text-xs text-muted" style="margin-top:8px;">A et B = séances prévues · ✓ faite · 🏖️ absence · 🌧️ jour difficile. Une séance manquée n'est pas un échec : la régularité compte plus que l'intensité.</div>`;
+    <div class="text-xs text-muted" style="margin-top:8px;">Une séance manquée n'est pas un échec : la régularité compte plus que l'intensité.</div>`;
+}
+// Bande des 7 jours : jour de salle, maison, séance faite, absence, jour difficile
+function weekStripHtml(w, clickable) {
+  return `<div class="week-strip">${w.days.map(x => {
+    const icons = x.types.map(k => k ? SESSIONS[k].icon : '🏋️').join('');
+    const state_ = x.done ? icons + ' ✓' : x.abs ? '🏖️' : x.hard ? '🌧️' : x.gym ? (x.past ? '—' : 'Salle') : 'Maison';
+    const cls = ['wday', x.today ? 'today' : '', x.done ? 'done' : '', x.gym && !x.done ? 'gym' : '', x.abs ? 'abs' : ''].join(' ');
+    const click = clickable && x.today ? ` onclick="openSession(null)" role="button"` : '';
+    return `<div class="${cls}"${click} title="${WEEKDAYS[x.wd]}"><div class="wd-name">${WEEKDAYS_SHORT[x.wd]}</div><div class="wd-num">${parseLocal(x.d).getDate()}</div><div class="wd-state">${state_}</div></div>`;
+  }).join('')}</div>`;
 }
 
 // ---------- Suggestions (jamais automatiques) ----------
@@ -6060,17 +6131,15 @@ function renderDashV3() { renderModeCard('modeCardDash'); renderWeekCard(); rend
 function renderScheduleCard() {
   const el = $id('scheduleCard');
   if (!el) return;
-  const ws = weekStart(todayStr());
   el.innerHTML = `
-    <div class="section-title mb-3">📅 Mon rythme</div>
-    <div class="text-sm text-muted" style="line-height:1.6;">Tes jours de salle : les séances A et B s'enchaînent dans l'ordre de la semaine. La routine de 10 min se fait tous les jours à la maison.</div>
+    <div class="section-title mb-3">📅 Mes jours de salle</div>
+    <div class="text-sm text-muted" style="line-height:1.6;">Objectif : <strong>${state.schedule.days.length} séances par semaine</strong>. Le jour même, tu choisis ta séance parmi les 5 (l'appli t'en conseille une). La routine de 10 min se fait tous les jours à la maison.</div>
     <div class="chip-row" style="margin-top:12px;">${WEEK_ORDER.map(d => {
       if (!GYM_DAYS.includes(d)) return `<button class="chip" disabled>${WEEKDAYS_SHORT[d]} · maison</button>`;
       const on = state.schedule.days.includes(d);
-      const L = on ? letterForDate(addDays(ws, (d + 6) % 7)) : '';
-      return `<button class="chip ${on ? 'active' : ''}" onclick="toggleScheduleDay(${d})">${WEEKDAYS_SHORT[d]}${on ? ' · ' + L : ''}</button>`;
+      return `<button class="chip ${on ? 'active' : ''}" onclick="toggleScheduleDay(${d})">${WEEKDAYS_SHORT[d]}${on ? ' · salle' : ''}</button>`;
     }).join('')}</div>
-    <div class="text-xs text-muted" style="margin-top:10px;line-height:1.5;">Au début : 2 séances, lundi et jeudi. Ajoute une 3e séance seulement après l'accord de ton kiné.</div>`;
+    <div class="text-xs text-muted" style="margin-top:10px;line-height:1.5;">Au début : 2 jours, lundi et jeudi. Pour passer à 3 séances, ajoute un jour (mardi ou vendredi) après l'accord de ton kiné.</div>`;
 }
 function toggleScheduleDay(d) {
   const days = state.schedule.days;
@@ -6255,9 +6324,13 @@ function progressionFor(ex, ctx) {
 }
 
 // ---------- Séances A / B ----------
+function sessKey(k) { return 's_' + k; }
 function sessionExercises(L, ctx) {
   let exs = SESSIONS[L].exercises.map(e => e.gate ? (state.kineOk[e.gate] ? e.on : e.off) : e);
-  if (ctx && ctx.short) exs = exs.filter(e => e.load).slice(0, 2).concat(exs.filter(e => !e.load).slice(0, 1));
+  if (ctx && ctx.short) {
+    const loaded = exs.filter(e => e.load);
+    exs = loaded.length ? loaded.slice(0, 2).concat(exs.filter(e => !e.load).slice(0, 1)) : exs.slice(0, 3);
+  }
   return exs;
 }
 function setsFor(ex, ctx) { return Math.max(1, Math.round(ex.sets * ctx.factor)); }
@@ -6271,7 +6344,7 @@ function updSet(key, exId, i, field, val) {
   if (a && a[i]) { a[i][field] = val; save(); }
 }
 function toggleSetS(L, exId, i) {
-  const a = state.workoutSets['s' + L] && state.workoutSets['s' + L][exId];
+  const a = state.workoutSets[sessKey(L)] && state.workoutSets[sessKey(L)][exId];
   if (a && a[i]) { a[i].done = !a[i].done; save(); renderSession(L); }
 }
 function renderSession(L) {
@@ -6292,8 +6365,10 @@ function renderSession(L) {
     return;
   }
   const S = SESSIONS[L];
-  const key = 's' + L;
+  const key = sessKey(L);
   if (!state.workoutSets[key]) state.workoutSets[key] = {};
+  const last = lastSessionType(todayStr());
+  const reco = recommendFor();
   const meta = metaFor(key);
   const exs = sessionExercises(L, ctx);
   const total = exs.reduce((a, e) => a + setsFor(e, ctx), 0);
@@ -6306,12 +6381,15 @@ function renderSession(L) {
     : ctx.mode === 'reprise' ? REPRISE.lines.join(' ')
     : ctx.deload ? 'Semaine de décharge : -30 % de séries, mêmes charges, pas d\'augmentation.' : '';
   let html = `
+    <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;margin-bottom:12px;" onclick="openSession(null)">← Ma semaine / changer de séance</button>
     <div class="card mb-4" style="background:linear-gradient(135deg,var(--sand),var(--sand-dark));">
-      <div class="card-title">Séance ${L} · ${ph.icon} Phase ${ph.n}</div>
+      <div class="card-title">${ph.icon} Phase ${ph.n} · ${L === reco ? 'séance conseillée' : 'séance choisie'}</div>
       <div style="font-family:'Nunito',sans-serif;font-size:22px;font-weight:800;line-height:1.25;">${S.icon} ${S.name}</div>
+      <div class="text-sm text-muted" style="margin-top:6px;line-height:1.5;">${S.why}</div>
       <div class="chip-row" style="margin-top:10px;">${modeBadge}<span class="badge badge-gold">${ctx.short ? '≈ 30 min' : S.duration}</span><span class="badge badge-rose">${exs.length} exercices · ${total} séries · RPE ≤ ${ctx.rpe}</span></div>
+      ${last === L ? `<div class="notice" style="margin-top:12px;">Tu as fait cette séance la dernière fois. Tu peux la refaire, mais varier aide tes muscles à récupérer : la séance conseillée aujourd'hui est ${SESSIONS[reco].icon} ${SESSIONS[reco].short}.</div>` : ''}
       ${modeNote ? `<div class="notice" style="margin-top:12px;">${modeNote}</div>` : ''}
-      ${L === 'B' ? `<label class="dome-chip" style="margin-top:12px;"><input type="checkbox" ${state.kineOk.squat ? 'checked' : ''} onchange="setKineOk('squat',this.checked)"> Mon kiné a validé le step-up / goblet squat (sinon : leg press)</label>` : ''}
+      ${S.gate ? `<label class="dome-chip" style="margin-top:12px;"><input type="checkbox" ${state.kineOk[S.gate] ? 'checked' : ''} onchange="setKineOk('${S.gate}',this.checked)"> Ma kiné a validé le step-up et le goblet squat (sinon : version machine)</label>` : ''}
       <details class="fold" open><summary>🔥 Échauffement obligatoire (5 min)</summary>
         <ul class="phase-list">${WARMUP.map(w => `<li>${w}</li>`).join('')}</ul></details>
       <div class="notice warn" style="margin-top:12px;">Expire à l'effort. Si un dôme apparaît au centre du ventre, allège ou change d'exercice. Douleur au dos au-dessus de 3/10 : tu arrêtes l'exercice.</div>
@@ -6374,7 +6452,7 @@ function completeSession(L) {
   const t = todayStr();
   const ctx = sessionContext(t);
   if (ctx.hideSessions) return showToast('Routine seulement aujourd\'hui');
-  const key = 's' + L;
+  const key = sessKey(L);
   const meta = metaFor(key);
   const store = state.workoutSets[key] || {};
   const exercises = sessionExercises(L, ctx).map(ex => ({
@@ -6386,7 +6464,7 @@ function completeSession(L) {
   if (!doneSets) return showToast('⚠️ Coche au moins une série faite');
   const volume = Math.round(exercises.reduce((tot, ex) => tot + ex.sets.filter(s => s.done).reduce((a, s) => a + s.weight * (parseFloat(s.reps) || 0), 0), 0));
   const log = {
-    date: t, session: L, dayName: 'Séance ' + L + ' · ' + SESSIONS[L].short, exercises, totalVolume: volume,
+    date: t, session: L, dayName: SESSIONS[L].short, exercises, totalVolume: volume,
     pain: meta.pain, dome: meta.dome, phase: getCurrentPhase(), rpeCap: ctx.rpe,
     mode: ctx.mode, hard: !!ctx.hard, deload: !!ctx.deload, short: !!ctx.short, timestamp: Date.now()
   };
@@ -6397,11 +6475,54 @@ function completeSession(L) {
   delete state.workoutSets[key];
   delete state.sessionMeta[key];
   save();
-  let msg = '🎉 Séance ' + L + ' validée · ' + doneSets + ' séries';
+  let msg = '🎉 ' + SESSIONS[L].short + ' validée · ' + doneSets + ' séries';
   if (meta.pain > 3 || meta.dome) msg += ' — la prochaine fois : garde la charge ou allège';
   showToast(msg, 5000);
   updateSidebarInfo();
+  state.workoutView = null; save();
   renderWorkout();
+}
+
+// ---------- Page Programme : semaine + choix de la séance ----------
+function renderWorkout() {
+  renderTodayBanner('todayBanner', true);
+  const wp = $id('weekPicker');
+  const v = state.workoutView;
+  if (wp) {
+    const w = weekSummary();
+    wp.innerHTML = `
+      <div class="card mb-4">
+        <div class="section-header mb-3"><div class="section-title">Ma semaine</div><span class="badge badge-sage">${w.done} faite${w.done > 1 ? 's' : ''} · objectif ${w.planned}</span></div>
+        ${weekStripHtml(w, true)}
+      </div>`;
+  }
+  if (SESSIONS[v]) renderSession(v);
+  else renderChooser();
+}
+function renderChooser() {
+  const el = $id('workoutContent');
+  if (!el) return;
+  const ctx = sessionContext();
+  if (ctx.hideSessions) { renderSession('core'); return; }   // affiche le message « routine seulement »
+  const reco = recommendFor();
+  const last = lastSessionType(todayStr());
+  const ws = weekStart(todayStr());
+  const doneWeek = new Set(state.workoutLogs.filter(l => weekStart(l.date) === ws).map(typeOfLog).filter(Boolean));
+  const order = [reco].concat(SESSION_ORDER.filter(k => k !== reco));
+  el.innerHTML = `
+    <div class="section-title" style="margin:6px 0 4px;">Quelle séance aujourd'hui ?</div>
+    <div class="text-sm text-muted" style="margin-bottom:12px;line-height:1.5;">Choisis selon ton énergie. L'appli te conseille celle qui équilibre ta semaine.</div>
+    <div class="session-grid">${order.map(k => {
+      const S = SESSIONS[k];
+      const exs = sessionExercises(k, ctx);
+      const tags = [k === reco ? '<span class="badge badge-sage">✦ Conseillée</span>' : '', doneWeek.has(k) ? '<span class="badge badge-gold">Faite cette semaine</span>' : '', k === last ? '<span class="badge badge-rose">Dernière séance</span>' : '', S.gate && !state.kineOk[S.gate] ? '<span class="badge badge-cyan">Version machine</span>' : ''].join('');
+      return `<button class="session-card ${k === reco ? 'reco' : ''}" onclick="openSession('${k}')">
+        <div class="sc-head"><span class="sc-icon">${S.icon}</span><span class="sc-name">${S.short}</span></div>
+        ${tags ? `<div class="chip-row" style="margin:6px 0;">${tags}</div>` : ''}
+        <div class="sc-why">${S.why}</div>
+        <div class="sc-meta">${S.duration} · ${exs.map(e => e.name).slice(0, 3).join(', ')}${exs.length > 3 ? '…' : ''}</div>
+      </button>`;
+    }).join('')}</div>`;
 }
 
 // ---------- Analyse : volume par groupe, douleur vs séances ----------
