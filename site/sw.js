@@ -1,5 +1,5 @@
 // Service worker : l'appli fonctionne hors ligne (les données restent dans le navigateur)
-const CACHE = 'transfo24-v5';
+const CACHE = 'transfo24-v6';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
