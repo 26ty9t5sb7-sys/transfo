@@ -5009,7 +5009,7 @@ function renderRecentSessions() {
   const last = state.workoutLogs.slice(-4).reverse();
   el.innerHTML = last.length ? last.map(l => `
     <div class="stat-row"><div><span class="stat-name">${esc(l.dayName)}</span><div class="text-xs text-muted">${fmtDate(l.date, { day: '2-digit', month: 'short' })}</div></div>
-    <span class="badge badge-rose">${l.totalVolume || 0} kg</span></div>`).join('')
+    <div style="display:flex;align-items:center;gap:4px;"><span class="badge badge-rose">${l.totalVolume || 0} kg</span><button class="icon-btn" aria-label="Modifier ou supprimer" onclick="openDay('${l.date}')">✏️</button></div></div>`).join('')
     : '<div class="text-sm text-muted" style="padding:12px 0;">Ta première séance apparaîtra ici ✨</div>';
 }
 function renderDashboard() {
@@ -5807,7 +5807,8 @@ function normalizeV3() {
   if (!('thirdUntil' in state.suggest)) state.suggest.thirdUntil = null;
   if (!state.deload || typeof state.deload !== 'object') state.deload = {};
   ['start', 'end', 'anchor'].forEach(k => { if (!(k in state.deload)) state.deload[k] = null; });
-  if (!SESSIONS[state.workoutView]) state.workoutView = null;   // null = vue semaine + choix
+  if (!SESSIONS[state.workoutView]) state.workoutView = null;
+  state.workoutLogs.forEach(l => { if (l && !l.id) l.id = uid(); });   // null = vue semaine + choix
 }
 
 // ---------- Absences, jours difficiles, reprise, décharge ----------
@@ -6069,7 +6070,7 @@ function weekStripHtml(w, clickable) {
     const icons = x.types.map(k => k ? SESSIONS[k].icon : '🏋️').join('');
     const state_ = x.done ? icons + ' ✓' : x.abs ? '🏖️' : x.hard ? '🌧️' : x.today ? 'Aujourd\'hui' : '·';
     const cls = ['wday', x.today ? 'today' : '', x.done ? 'done' : '', x.abs ? 'abs' : ''].join(' ');
-    const click = clickable && x.today ? ` onclick="openSession(null)" role="button"` : '';
+    const click = (x.done || x.hard || (clickable && x.today)) ? ` onclick="openDay('${x.d}')" role="button"` : '';
     return `<div class="${cls}"${click} title="${WEEKDAYS[x.wd]}"><div class="wd-name">${WEEKDAYS_SHORT[x.wd]}</div><div class="wd-num">${parseLocal(x.d).getDate()}</div><div class="wd-state">${state_}</div></div>`;
   }).join('')}</div>`;
 }
@@ -6456,7 +6457,7 @@ function completeSession(L) {
   if (!doneSets) return showToast('⚠️ Coche au moins une série faite');
   const volume = Math.round(exercises.reduce((tot, ex) => tot + ex.sets.filter(s => s.done).reduce((a, s) => a + s.weight * (parseFloat(s.reps) || 0), 0), 0));
   const log = {
-    date: t, session: L, dayName: SESSIONS[L].short, exercises, totalVolume: volume,
+    id: uid(), date: t, session: L, dayName: SESSIONS[L].short, exercises, totalVolume: volume,
     pain: meta.pain, dome: meta.dome, phase: getCurrentPhase(), rpeCap: ctx.rpe,
     mode: ctx.mode, hard: !!ctx.hard, deload: !!ctx.deload, short: !!ctx.short, timestamp: Date.now()
   };
@@ -6550,6 +6551,69 @@ function renderAnalyseV3() {
     drawChart('volumeChart', weeks.map(w => fmtDate(w)), Object.keys(vol).map(g => ({ data: vol[g], color: GROUP_COLORS[g] })), { min: 0 });
     drawChart('painSessionChart', pl.map(l => fmtDate(l.date)), [{ data: pl.map(l => l.pain), color: '#EC4899', fill: true }], { min: 0, max: 10 });
   }, 80);
+}
+
+
+// ---------- Gérer une journée : supprimer / modifier une séance ----------
+function openDay(d) {
+  const t = todayStr();
+  const logs = state.workoutLogs.filter(l => l.date === d);
+  if (!logs.length && !state.hardDays[d]) { if (d === t) openSession(null); return; }
+  const title = d === t ? 'Aujourd\'hui' : fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' });
+  const rows = logs.map(l => {
+    const k = typeOfLog(l);
+    const nSets = (l.exercises || []).reduce((a, e) => a + (e.sets || []).filter(s => s.done).length, 0);
+    const canEdit = d === t && k && (l.exercises || []).every(e => e.id);
+    return `
+      <div class="list-row" style="align-items:flex-start;">
+        <div class="grow"><strong>${k ? SESSIONS[k].icon + ' ' : ''}${esc(l.dayName)}</strong>
+          <div class="text-xs text-muted">${nSets} série${nSets > 1 ? 's' : ''} · douleur dos ${l.pain != null ? l.pain : '—'}/10${l.dome ? ' · dôme noté' : ''}</div></div>
+      </div>
+      <div class="chip-row" style="margin:4px 0 12px;">
+        ${canEdit ? `<button class="btn btn-ghost" style="padding:7px 12px;font-size:13px;" onclick="editLog('${l.id}')">✏️ Modifier</button>` : ''}
+        <button class="btn btn-ghost" style="padding:7px 12px;font-size:13px;" onclick="deleteLog('${l.id}')">🗑️ Supprimer</button>
+      </div>`;
+  }).join('');
+  openModal(title, `
+    ${rows || '<div class="text-sm text-muted" style="margin-bottom:12px;">Aucune séance ce jour-là.</div>'}
+    ${state.hardDays[d] ? `<button class="btn btn-ghost w-full" style="margin-bottom:10px;" onclick="delete state.hardDays['${d}'];save();closeModal();refreshActive()">Annuler le jour difficile</button>` : ''}
+    ${d === t && !ctxHidden() ? '<button class="btn btn-primary w-full" onclick="closeModal();openSession(null)">＋ Ajouter une séance aujourd\'hui</button>' : ''}
+    <div class="text-xs text-muted" style="margin-top:12px;line-height:1.5;">« Modifier » est possible pour les séances du jour. Pour un autre jour, tu peux supprimer la séance.</div>`);
+}
+function ctxHidden() { return sessionContext().hideSessions; }
+// Douleur du jour : recalculée à partir des séances restantes
+function recomputeDayPain(d, removed) {
+  const rest = state.workoutLogs.filter(l => l.date === d && typeof l.pain === 'number');
+  if (rest.length) state.painLogs[d] = Math.max(...rest.map(l => l.pain));
+  else if (removed && state.painLogs[d] === removed.pain) delete state.painLogs[d];
+}
+function deleteLog(id) {
+  const l = state.workoutLogs.find(x => x.id === id);
+  if (!l) return;
+  if (!confirm('Supprimer la séance « ' + l.dayName + ' » du ' + fmtDate(l.date, { day: 'numeric', month: 'long' }) + ' ? Cette action est définitive.')) return;
+  state.workoutLogs = state.workoutLogs.filter(x => x.id !== id);
+  recomputeDayPain(l.date, l);
+  save(); closeModal();
+  showToast('🗑️ Séance supprimée');
+  updateSidebarInfo(); refreshActive();
+}
+// Remet la séance du jour en cours d'édition (séries, douleur, dôme), puis la retire de l'historique
+function editLog(id) {
+  const l = state.workoutLogs.find(x => x.id === id);
+  const k = typeOfLog(l);
+  if (!l || !k || l.date !== todayStr()) return;
+  const key = sessKey(k);
+  state.workoutSets[key] = {};
+  (l.exercises || []).forEach(e => {
+    state.workoutSets[key][e.id] = (e.sets || []).map(s => ({ weight: e.load ? (s.weight || '') : '', reps: s.reps, rpe: s.rpe, done: !!s.done }));
+    if (e.note) state.workoutSets[key][e.id + '_note'] = e.note;
+  });
+  state.sessionMeta[key] = { pain: l.pain || 0, dome: !!l.dome };
+  state.workoutLogs = state.workoutLogs.filter(x => x.id !== id);
+  recomputeDayPain(l.date, l);
+  save(); closeModal();
+  showToast('✏️ Séance rouverte : corrige puis valide à nouveau');
+  openSession(k);
 }
 
 // Run
