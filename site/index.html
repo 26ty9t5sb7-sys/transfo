@@ -1399,6 +1399,33 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
 .vision-item { position: relative; }
 .tab-bar { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 .tab-bar .tab-item { flex-shrink: 0; }
+
+/* ---------- V3 : modes, planning, progression ---------- */
+.badge-cyan { background: rgba(6,182,212,0.15); color: #0891B2; }
+.mode-switch { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 10px; }
+.mode-btn { flex: 1 1 90px; min-width: 0; padding: 10px 8px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--bg-card); color: var(--text); font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; transition: var(--transition); }
+.mode-btn.active { border-color: var(--pink); background: linear-gradient(135deg, rgba(244,114,182,.14), rgba(139,92,246,.14)); box-shadow: var(--glow-pink); }
+.mode-lines { font-size: 12.5px; line-height: 1.55; color: var(--text-muted); }
+.today-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--radius-sm); background: linear-gradient(135deg, rgba(167,139,250,.16), rgba(244,114,182,.14)); margin-bottom: 12px; }
+.today-banner .tb-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; }
+.today-banner .tb-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--bg-card); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.chip.active { border-color: var(--pink); background: rgba(244,114,182,.14); }
+.chip[disabled] { opacity: .5; cursor: default; }
+.suggest-card { border: 1.5px dashed var(--purple); }
+.prog-hint { font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 10px; background: rgba(139,92,246,.08); margin: 8px 0; }
+.prog-hint.up { background: rgba(16,185,129,.10); }
+.prog-hint.hold { background: rgba(244,114,182,.10); }
+.prog-hint .trend { font-weight: 700; }
+.list-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.list-row:last-child { border-bottom: none; }
+.list-row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.icon-btn { background: none; border: none; color: var(--text-muted); font-size: 15px; cursor: pointer; padding: 4px 6px; flex-shrink: 0; }
+.form-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.form-row > * { flex: 1 1 130px; min-width: 0; }
+.chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+.chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .page > *, .grid-2 > *, .grid-3 > *, .card { min-width: 0; }
 #mensTable { display: block; overflow-x: auto; max-width: 100%; }
 @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr !important; } }
@@ -1570,6 +1597,13 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
           </div>
         </div>
 
+        <!-- V3 : AUJOURD'HUI, MODE, CETTE SEMAINE -->
+        <div class="grid-2 mb-6">
+          <div class="card" id="modeCardDash"></div>
+          <div class="card" id="weekCard"></div>
+        </div>
+        <div id="dashSuggestions"></div>
+
         <!-- STAT CARDS ROW -->
         <div class="stat-grid mb-6">
           <div class="card">
@@ -1595,7 +1629,7 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
           <div class="card">
             <div class="card-title">Score discipline</div>
             <div><span class="card-value" id="statDisc">0</span><span class="card-unit">/100</span></div>
-            <div class="card-delta neutral">Séances + routine, 7 jours</div>
+            <div class="card-delta neutral">Séances prévues + routine, 7 jours</div>
             <div class="progress-track"><div class="progress-fill" id="progDisc" style="width:0%"></div></div>
           </div>
         </div>
@@ -1706,6 +1740,10 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
           </div>
         </div>
 
+        <div class="card mb-4" id="modeCardStrat"></div>
+        <div class="card mb-4" id="scheduleCard"></div>
+        <div class="card mb-4" id="absencesCard"></div>
+
         <div id="phaseCards"></div>
 
         <div class="card mb-4">
@@ -1719,6 +1757,8 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
           </ul>
           <div class="notice mt-4" style="margin-top:14px;">Cette appli ne remplace pas un avis médical. Une séance avec une sage-femme ou un kiné spécialisé en rééducation abdominale permet de mesurer ton écart et de valider tes exercices.</div>
         </div>
+
+        <div class="card mb-4" id="kineCard"></div>
       </div>
 
 
@@ -1851,7 +1891,9 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
            PAGE: PROGRAMME
       ==================================================== -->
       <div class="page" id="page-workout">
-        <div class="tab-bar" id="workoutTabs">
+        <div id="todayBanner"></div>
+        <div class="tab-bar" id="sessionTabs"></div>
+        <div class="tab-bar" id="workoutTabs" style="display:none;">
           <button class="tab-item active" onclick="selectWorkoutDay(0,this)">Jour 1<br><small>Fessiers</small></button>
           <button class="tab-item" onclick="selectWorkoutDay(1,this)">Jour 2<br><small>Core</small></button>
           <button class="tab-item" onclick="selectWorkoutDay(2,this)">Jour 3<br><small>Cuisses</small></button>
@@ -2289,6 +2331,31 @@ details.fold p { font-size: 13px; margin-top: 8px; line-height: 1.55; }
           <div id="autoInsights"></div>
         </div>
 
+        <!-- V3 : volume et douleur -->
+        <div class="grid-2 mb-6">
+          <div class="card">
+            <div class="section-header">
+              <div>
+                <div class="section-title">Volume hebdomadaire par groupe</div>
+                <div class="section-sub">Séries faites par semaine · 8 dernières semaines</div>
+              </div>
+            </div>
+            <div class="chart-container"><canvas id="volumeChart"></canvas></div>
+            <div class="chart-legend" id="volumeLegend"></div>
+          </div>
+          <div class="card">
+            <div class="section-header">
+              <div>
+                <div class="section-title">Douleur dos vs séances</div>
+                <div class="section-sub">Douleur notée en fin de séance (/10)</div>
+              </div>
+            </div>
+            <div class="chart-container"><canvas id="painSessionChart"></canvas></div>
+            <div id="painSessionList"></div>
+          </div>
+        </div>
+        <div id="exercisePainAlerts"></div>
+
         <!-- Niveau -->
         <div class="card mb-6">
           <div class="section-title mb-4">Ton Niveau</div>
@@ -2593,7 +2660,7 @@ const TROPHIES = [
 function getBestHipThrust(s) {
   let best = 0;
   s.workoutLogs.forEach(log => {
-    if (log.exercises) {
+    if (log.exercises && countsForRecords(log)) {
       log.exercises.forEach(ex => {
         if (ex.name && ex.name.toLowerCase().includes('hip thrust')) {
           ex.sets && ex.sets.forEach(set => {
@@ -2681,7 +2748,7 @@ function showPage(id) {
 function renderPage(id) {
   switch(id) {
     case 'dashboard': renderDashboard(); break;
-    case 'strategie': renderStrategie(); break;
+    case 'strategie': renderStrategie(); renderStrategieV3(); break;
     case 'objectifs': renderObjectifs(); renderJalons(); break;
     case 'photos': renderPhotos(); break;
     case 'workout': renderWorkout(); break;
@@ -2692,7 +2759,7 @@ function renderPage(id) {
     case 'journal': renderJournal(); break;
     case 'visionboard': renderVisionBoard(); break;
     case 'planning': renderPlanning(); break;
-    case 'analyse': renderAnalyse(); break;
+    case 'analyse': renderAnalyse(); renderAnalyseV3(); break;
     case 'export': renderExport(); break;
   }
 }
@@ -4379,6 +4446,7 @@ function normalizeState() {
   if (!NUTRITION_MODES[state.currentNutritionMode]) state.currentNutritionMode = 'recomposition';
   state.currentCalMonth = new Date().getMonth();
   state.currentCalYear = new Date().getFullYear();
+  normalizeV3();
 }
 
 function load() {
@@ -4636,11 +4704,13 @@ function routineCount(dateStr) {
 }
 function dateMinus(n) { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function recentRoutineDays(n) { let c = 0; for (let i = 0; i < n; i++) if (routineCount(dateMinus(i)) >= 3) c++; return c; }
+// Les jours d'absence et les jours difficiles sont neutres : ils ne cassent pas la série.
 function routineStreak() {
   let c = 0;
   for (let i = 0; i < 800; i++) {
-    if (routineCount(dateMinus(i)) >= 3) c++;
-    else if (i === 0) continue;
+    const d = dateMinus(i);
+    if (routineCount(d) >= 3) c++;
+    else if (i === 0 || isNeutralDay(d)) continue;
     else break;
   }
   return c;
@@ -4911,10 +4981,12 @@ function calcTransformationScore() {
   score += Math.min(10, Math.floor(getDayCount(state) / 73));
   return Math.min(100, Math.round(score));
 }
+// Discipline sur 7 jours glissants : séances faites / séances PRÉVUES (planning, hors absences et jours difficiles) + routine.
 function disciplineScore() {
-  let sessions = 0;
-  state.workoutLogs.forEach(l => { const d = daysBetween(l.date, todayStr()); if (d >= 0 && d < 7) sessions++; });
-  return Math.min(100, Math.round(Math.min(sessions, 4) / 4 * 60 + recentRoutineDays(7) / 7 * 40));
+  const w = disciplineWindow();
+  const sessPart = w.planned ? Math.min(w.done, w.planned) / w.planned : 1;
+  const routPart = w.routineDays ? w.routineDone / w.routineDays : 1;
+  return Math.min(100, Math.round(sessPart * 60 + routPart * 40));
 }
 function renderRecentSessions() {
   const el = $id('recentSessions');
@@ -4957,21 +5029,36 @@ function renderDashboard() {
   renderQuickObjectifs();
   renderDashChecklist();
   renderRecentSessions();
+  renderDashV3();
   setTimeout(() => { drawWeightChart(); drawMensChart(); }, 80);
 }
 
 // ============================================================
 // PROGRAMME (dos-friendly) + SÉANCES
 // ============================================================
+// Bibliothèque : l'ancien programme Jour 1 à 6 reste accessible
 function selectWorkoutDay(idx) {
   state.currentWorkoutDay = idx;
-  document.querySelectorAll('#workoutTabs .tab-item').forEach((t, i) => t.classList.toggle('active', i === idx));
-  renderWorkoutDay(idx);
+  state.workoutView = 'lib';
+  save();
+  renderWorkout();
 }
 function renderWorkout() {
-  document.querySelectorAll('#workoutTabs .tab-item').forEach((t, i) => t.classList.toggle('active', i === state.currentWorkoutDay));
-  renderWorkoutDay(state.currentWorkoutDay);
+  renderTodayBanner('todayBanner', true);
+  if (!state.workoutView) state.workoutView = todayPlan().letter || nextSession().letter || 'A';
+  const v = state.workoutView;
+  const tabs = $id('sessionTabs');
+  if (tabs) tabs.innerHTML = ['A', 'B'].map(L => `<button class="tab-item ${v === L ? 'active' : ''}" onclick="selectSessionView('${L}')">Séance ${L}<br><small>${SESSIONS[L].short}</small></button>`).join('')
+    + `<button class="tab-item ${v === 'lib' ? 'active' : ''}" onclick="selectSessionView('lib')">Bibliothèque<br><small>Jours 1 à 6</small></button>`;
+  const lib = $id('workoutTabs');
+  if (lib) {
+    lib.style.display = v === 'lib' ? '' : 'none';
+    lib.querySelectorAll('.tab-item').forEach((t, i) => t.classList.toggle('active', i === state.currentWorkoutDay));
+  }
+  if (v === 'lib') renderWorkoutDay(state.currentWorkoutDay);
+  else renderSession(v);
 }
+function selectSessionView(v) { state.workoutView = v; save(); renderWorkout(); }
 function sessionMeta(dayIdx) {
   const k = 'day' + dayIdx;
   if (!state.sessionMeta[k]) state.sessionMeta[k] = { pain: 0, dome: false };
@@ -5072,7 +5159,9 @@ function completeWorkout(dayIdx) {
   const doneSets = exercises.reduce((a, ex) => a + ex.sets.filter(s => s.done).length, 0);
   if (!doneSets) return showToast('⚠️ Coche au moins une série faite');
   const volume = Math.round(exercises.reduce((t, ex) => t + ex.sets.filter(s => s.done).reduce((st, s) => st + s.weight * (parseFloat(s.reps) || 0), 0), 0));
-  const log = { date: today, dayIdx, dayName: day.name, exercises, totalVolume: volume, pain: meta.pain, dome: meta.dome, phase: getCurrentPhase(), timestamp: Date.now() };
+  const ctx = sessionContext(today);
+  exercises.forEach(ex => { ex.group = groupOf(ex.name); });
+  const log = { date: today, dayIdx, dayName: day.name, exercises, totalVolume: volume, pain: meta.pain, dome: meta.dome, phase: getCurrentPhase(), mode: ctx.mode, hard: !!ctx.hard, deload: !!ctx.deload, timestamp: Date.now() };
   const existing = state.workoutLogs.findIndex(l => l.date === today && l.dayIdx === dayIdx);
   if (existing >= 0) state.workoutLogs[existing] = log; else state.workoutLogs.push(log);
   const prev = state.painLogs[today];
@@ -5464,7 +5553,7 @@ async function renderExport() {
     <div class="stat-row" style="border:none;"><span class="stat-name">Où sont mes données ?</span><span class="stat-val">Uniquement ici</span></div>`;
 }
 function exportJSON() {
-  const data = { app: 'transformation24', version: 2, exportedAt: new Date().toISOString(), state, photos: photoCache };
+  const data = { app: 'transformation24', version: 3, exportedAt: new Date().toISOString(), state, photos: photoCache };
   download('transformation_' + todayStr() + '.json', JSON.stringify(data), 'application/json');
   showToast('💾 Sauvegarde téléchargée (photos incluses)');
 }
@@ -5515,7 +5604,13 @@ function exportPDF() {
     <h2>Mini-jalons</h2>
     <ul>${JALONS.map(j => `<li>${jalonDone(j) ? '☑' : '☐'} ${j.when} : ${j.label}</li>`).join('')}</ul>
     <h2>Dernières séances</h2>
-    <ul>${state.workoutLogs.slice(-10).reverse().map(l => `<li>${fmtDate(l.date, { day: '2-digit', month: 'short' })} · ${esc(l.dayName)} · ${l.totalVolume || 0} kg · douleur dos ${l.pain != null ? l.pain : '—'}/10</li>`).join('') || '<li>Aucune séance</li>'}</ul>
+    <ul>${state.workoutLogs.slice(-10).reverse().map(l => `<li>${fmtDate(l.date, { day: '2-digit', month: 'short' })} · ${esc(l.dayName)} · ${l.totalVolume || 0} kg · douleur dos ${l.pain != null ? l.pain : '—'}/10${l.dome ? ' · dôme noté' : ''}${l.mode && l.mode !== 'normal' ? ' · mode ' + esc(modeLabel(l.mode)) : ''}</li>`).join('') || '<li>Aucune séance</li>'}</ul>
+    <h2>Mon rythme</h2>
+    <div>Séances prévues : ${scheduleText()} · Mode actif : ${esc(modeLabel(state.mode))}${repriseInfo().active ? ' (reprise douce en cours)' : ''}</div>
+    <h2>Absences</h2>
+    <ul>${state.absences.map(a => `<li>${fmtDate(a.start, { day: '2-digit', month: 'short', year: 'numeric' })} → ${fmtDate(a.end, { day: '2-digit', month: 'short', year: 'numeric' })}${a.label ? ' · ' + esc(a.label) : ''}</li>`).join('') || '<li>Aucune</li>'}</ul>
+    <h2>Questions pour mon kiné / sage-femme</h2>
+    <ul>${state.kineQuestions.map(q => `<li>${q.done ? '☑' : '☐'} ${esc(q.text)}${q.answer ? ' — <em>' + esc(q.answer) + '</em>' : ''}</li>`).join('') || '<li>Aucune question</li>'}</ul>
     <p style="margin-top:20px;font-size:11px;">${MEDICAL_NOTE}</p>`;
   setTimeout(() => window.print(), 150);
 }
@@ -5569,6 +5664,779 @@ async function init() {
     }
   });
   showToast(welcomeText(), 3000);
+}
+
+// ============================================================
+// V3 — RYTHME HEBDO, MODES, ABSENCES, JOUR DIFFICILE,
+//      SÉANCES A/B, DOUBLE PROGRESSION, DÉCHARGE, QUESTIONS KINÉ
+// ============================================================
+PAGE_TITLES.workout = ['Programme d\'entraînement', 'Séances A et B · bibliothèque'];
+PAGE_TITLES.strategie = ['Ma stratégie', 'Rythme, modes, phases et sécurité'];
+
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const WEEKDAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const GYM_DAYS = [1, 2, 4, 5];            // lundi, mardi, jeudi, vendredi
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const MODES = {
+  normal: { label: 'Normal', icon: '🌱', badge: 'badge-sage', lines: ['Programme complet de ta phase en cours.', 'Double progression, échauffement et règles de sécurité habituelles.'] },
+  doux: { label: 'Doux', icon: '🌙', badge: 'badge-rose', lines: ['1 séance courte (≈ 30 min) ou 2 séances légères : RPE ≤ 5, séries réduites d\'un tiers, routine maintenue.', 'Pas de record ni de mesure de performance. Pendant le Ramadan : adapte l\'horaire et écoute ton corps.'] },
+  vacances: { label: 'Vacances', icon: '🏖️', badge: 'badge-cyan', lines: ['Séances masquées : seule la routine de 10 min est proposée (version courte acceptée).', 'Les jours d\'absence ne comptent pas comme des échecs : discipline, séries de jours et score ne baissent pas.'] }
+};
+const REPRISE = { label: 'Reprise douce', icon: '🌤️', badge: 'badge-gold', lines: ['Reprise douce : pendant une semaine, charges suggérées à ~80 % des dernières, RPE ≤ 6.', 'Ta phase est conservée : une pause ne te fait rien perdre.'] };
+const SHORT_ROUTINE_TXT = 'Version courte acceptée : respiration, vacuum, bascule du bassin.';
+const DEFAULT_KINE_QUESTIONS = [
+  'Plancher pelvien : comment savoir s\'il est prêt pour des charges plus lourdes ?',
+  'Comment me baisser et porter sans forcer sur le bas du dos ?',
+  'Peux-tu valider les exercices de mes séances A et B ?',
+  'Diastasis : où en est mon écart, et qu\'est-ce que je surveille ?'
+];
+const SESSIONS = {
+  A: {
+    short: 'Fessiers lourds', name: 'Fessiers lourds dos soutenu + core', icon: '🍑', duration: '≈ 45 à 55 min',
+    exercises: [
+      { id: 'hipthrust', name: 'Hip Thrust', sets: 4, min: 8, max: 12, load: true, group: 'fessiers', tip: 'Haut du dos calé contre le banc, menton rentré, côtes basses. Expire en montant. En haut, bassin neutre : tu ne cambres pas.', alt: 'Glute bridge au sol, haltère posé sur le bassin' },
+      { id: 'legpress_hauts', name: 'Leg Press (pieds hauts et écartés)', sets: 3, min: 10, max: 12, load: true, group: 'fessiers', tip: 'Dos et bassin plaqués contre le dossier, expire en poussant. Descends seulement tant que le bas du dos reste collé.', alt: 'Hip thrust machine ou glute bridge lesté' },
+      { id: 'abduction', name: 'Abduction machine', sets: 3, min: 15, max: 20, load: true, group: 'fessiers', tip: 'Dos calé contre le dossier, mouvement lent et contrôlé.', alt: 'Abduction à la poulie ou avec un élastique' },
+      { id: 'deadbug', name: 'Dead Bug', sets: 3, min: 6, max: 10, unit: 'par côté', load: false, group: 'core', tip: 'Bas du dos plaqué au sol, expire en étendant la jambe. Si un dôme apparaît, réduis l\'amplitude.', alt: 'Heel slides (le talon glisse au sol)' },
+      { id: 'vacuum', name: 'Vacuum', sets: 3, min: 5, max: 8, unit: 'tenues de 5 s', load: false, group: 'core', tip: 'Expire, rentre le nombril vers la colonne, tiens 5 s sans bloquer la respiration.', alt: 'Respiration diaphragmatique, expiration longue' }
+    ]
+  },
+  B: {
+    short: 'Fessiers volume', name: 'Fessiers volume + cuisses douces + core', icon: '✨', duration: '≈ 45 à 55 min',
+    exercises: [
+      { id: 'hipthrust_uni', name: 'Hip Thrust unilatéral', sets: 3, min: 10, max: 12, unit: 'par jambe', load: true, group: 'fessiers', tip: 'Haut du dos calé, bassin bien horizontal, expire en montant.', alt: 'Glute bridge au sol (deux jambes)' },
+      { id: 'pullthrough', name: 'Pull-through poulie', sets: 3, min: 12, max: 15, load: true, group: 'fessiers', tip: 'Charnière de hanches, dos neutre, ventre gainé : ce sont les fessiers qui ramènent le bassin.', alt: 'Glute bridge lesté au sol' },
+      {
+        gate: 'squat',
+        off: { id: 'legpress_b', name: 'Leg Press (pieds largeur d\'épaules)', sets: 3, min: 10, max: 12, load: true, group: 'cuisses', tip: 'Dos plaqué contre le dossier, amplitude confortable. Le step-up et le goblet squat attendent l\'accord de ton kiné.', alt: 'Leg extension légère' },
+        on: { id: 'stepup', name: 'Step Up bas', sets: 3, min: 10, max: 12, unit: 'par jambe', load: true, group: 'cuisses', tip: 'Marche basse, pousse dans le talon, buste droit, expire en montant.', alt: 'Goblet Squat léger (haltère contre la poitrine, dos neutre)' }
+      },
+      { id: 'kickback', name: 'Kickback poulie', sets: 3, min: 12, max: 15, unit: 'par jambe', load: true, group: 'fessiers', tip: 'Buste stable, tu ne cambres pas en fin de mouvement.', alt: 'Donkey kicks au sol' },
+      { id: 'birddog', name: 'Bird Dog', sets: 2, min: 6, max: 10, unit: 'par côté', load: false, group: 'core', tip: 'Dos neutre comme une table, expire en allongeant bras et jambe.', alt: 'Bird dog jambe seule' },
+      { id: 'heelslides', name: 'Heel Slides', sets: 2, min: 8, max: 12, unit: 'par côté', load: false, group: 'core', tip: 'Bas du dos posé, expire en faisant glisser le talon.', alt: 'Bascule du bassin' }
+    ]
+  }
+};
+const GROUP_LABELS = { fessiers: 'Fessiers', cuisses: 'Cuisses', core: 'Core' };
+const GROUP_COLORS = { fessiers: '#F472B6', cuisses: '#8B5CF6', core: '#06B6D4' };
+const NAME_GROUP = {
+  'hip thrust': 'fessiers', 'hip thrust unilatéral': 'fessiers', 'glute bridge': 'fessiers', 'frog pumps': 'fessiers',
+  'abduction machine': 'fessiers', 'kickback poulie': 'fessiers', 'pull-through poulie': 'fessiers', 'leg press (pieds hauts et écartés)': 'fessiers',
+  'leg press (pieds largeur d\'épaules)': 'cuisses', 'goblet squat léger': 'cuisses', 'step up bas': 'cuisses', 'fentes arrière': 'cuisses',
+  'squat pulse (poids du corps)': 'cuisses', 'leg curl machine': 'cuisses',
+  'vacuum': 'core', 'dead bug': 'core', 'bird dog': 'core', 'heel slides': 'core'
+};
+function groupOf(name) { return NAME_GROUP[String(name || '').toLowerCase()] || null; }
+
+// ---------- Utilitaires ----------
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function addDays(s, n) { const d = parseLocal(s); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function weekdayOf(s) { return parseLocal(s).getDay(); }
+function weekStart(s) { return addDays(s, -((weekdayOf(s) + 6) % 7)); }
+function fmtNum(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+function round05(x) { return Math.round(x * 2) / 2; }
+function modeLabel(m) { return m === 'reprise' ? REPRISE.label : (MODES[m] ? MODES[m].label : String(m || '')); }
+function refreshActive() { const a = document.querySelector('.page.active'); if (a) renderPage(a.id.replace('page-', '')); }
+
+// ---------- Migration douce (appelée par normalizeState) ----------
+function normalizeV3() {
+  const sc = state.schedule = Object.assign({ days: [1, 4] }, (state.schedule && typeof state.schedule === 'object') ? state.schedule : {});
+  sc.days = Array.isArray(sc.days) ? [...new Set(sc.days.map(Number).filter(d => GYM_DAYS.includes(d)))].sort((a, b) => a - b) : [1, 4];
+  if (!sc.days.length) sc.days = [1, 4];
+  if (!MODES[state.mode]) state.mode = 'normal';
+  if (typeof state.douxShort !== 'boolean') state.douxShort = false;
+  if (!Array.isArray(state.absences)) state.absences = [];
+  state.absences = state.absences.filter(a => a && a.start && a.end)
+    .map(a => ({ id: a.id || uid(), start: String(a.start), end: String(a.end < a.start ? a.start : a.end), label: String(a.label || '') }))
+    .sort((a, b) => a.start < b.start ? -1 : 1);
+  if (!state.hardDays || typeof state.hardDays !== 'object' || Array.isArray(state.hardDays)) state.hardDays = {};
+  if (!Array.isArray(state.kineQuestions)) state.kineQuestions = DEFAULT_KINE_QUESTIONS.map(t => ({ id: uid(), text: t, done: false, answer: '' }));
+  state.kineQuestions = state.kineQuestions.filter(q => q && typeof q.text === 'string').map(q => ({ id: q.id || uid(), text: q.text, done: !!q.done, answer: String(q.answer || '') }));
+  if (!state.kineOk || typeof state.kineOk !== 'object') state.kineOk = {};
+  state.kineOk.squat = !!state.kineOk.squat;
+  if (!state.suggest || typeof state.suggest !== 'object') state.suggest = {};
+  if (!('thirdUntil' in state.suggest)) state.suggest.thirdUntil = null;
+  if (!state.deload || typeof state.deload !== 'object') state.deload = {};
+  ['start', 'end', 'anchor'].forEach(k => { if (!(k in state.deload)) state.deload[k] = null; });
+  if (!['A', 'B', 'lib'].includes(state.workoutView)) state.workoutView = null;
+}
+
+// ---------- Absences, jours difficiles, reprise, décharge ----------
+function absenceOn(d) { return state.absences.find(a => a.start <= d && d <= a.end) || null; }
+function isNeutralDay(d) { return !!absenceOn(d) || !!state.hardDays[d]; }
+function logsOn(d) { return state.workoutLogs.filter(l => l.date === d); }
+// Les séances douces / jours difficiles ne comptent pas pour les records ni la progression
+function countsForRecords(l) { return !!l && !l.hard && l.mode !== 'doux' && l.mode !== 'vacances'; }
+
+function repriseInfo(today) {
+  today = today || todayStr();
+  let until = null, reason = '';
+  state.absences.forEach(a => {
+    if (a.end < today && daysBetween(a.end, today) <= 7) { const u = addDays(a.end, 7); if (!until || u > until) { until = u; reason = 'absence'; } }
+  });
+  const dates = [...new Set(state.workoutLogs.map(l => l.date))].filter(d => d <= today).sort();
+  if (dates.length && !absenceOn(today)) {
+    const last = dates[dates.length - 1];
+    if (daysBetween(last, today) >= 10) return { active: true, reason: 'pause', until: null };
+    for (let i = dates.length - 1; i >= 1; i--) {
+      if (daysBetween(dates[i], today) >= 7) break;
+      if (daysBetween(dates[i - 1], dates[i]) >= 10) { const u = addDays(dates[i], 6); if (!until || u > until) { until = u; reason = reason || 'pause'; } break; }
+    }
+  }
+  return { active: !!until && today <= until, reason, until };
+}
+
+function deloadActive(d) { d = d || todayStr(); const dl = state.deload; return !!(dl.start && dl.start <= d && d <= dl.end); }
+function deloadWeeksCount() {
+  const anchor = state.deload.anchor;
+  const cur = weekStart(todayStr());
+  const weeks = new Set();
+  state.workoutLogs.forEach(l => {
+    if (anchor && l.date < anchor) return;
+    if (absenceOn(l.date) || l.mode === 'vacances') return;
+    const ws = weekStart(l.date);
+    if (ws < cur) weeks.add(ws);
+  });
+  return weeks.size;
+}
+function deloadDue() { return state.mode === 'normal' && !deloadActive() && deloadWeeksCount() >= 6; }
+function acceptDeload() {
+  const t = todayStr();
+  state.deload = { start: t, end: addDays(t, 6), anchor: addDays(t, 7) };
+  save(); showToast('🌿 Semaine de décharge : -30 % de séries jusqu\'au ' + fmtDate(state.deload.end)); refreshActive();
+}
+function refuseDeload() { state.deload.anchor = todayStr(); save(); showToast('D\'accord, on continue normalement'); refreshActive(); }
+function stopDeload() { state.deload.end = addDays(todayStr(), -1); state.deload.anchor = todayStr(); save(); refreshActive(); }
+
+// Contexte du jour : mode effectif, RPE max, facteur de séries
+function sessionContext(d) {
+  d = d || todayStr();
+  const hard = state.hardDays[d] || null;
+  const abs = absenceOn(d);
+  let mode = state.mode;
+  if (abs) mode = 'vacances';
+  else if (mode === 'normal' && repriseInfo(d).active) mode = 'reprise';
+  const phRpe = rpeCap();
+  const ctx = { mode, hard, absence: abs, deload: false, rpe: phRpe, factor: 1, short: false, hideSessions: false, noProgress: false };
+  if (mode === 'vacances') ctx.hideSessions = true;
+  if (mode === 'doux' || hard) { ctx.rpe = Math.min(5, phRpe); ctx.factor = 2 / 3; ctx.noProgress = true; ctx.short = mode === 'doux' && state.douxShort; }
+  else if (mode === 'reprise') ctx.rpe = Math.min(6, phRpe);
+  else if (mode === 'normal' && deloadActive(d)) { ctx.deload = true; ctx.factor = 0.7; ctx.noProgress = true; }
+  if (hard && hard.choice === 'routine') ctx.hideSessions = true;
+  return ctx;
+}
+
+// ---------- Planning ----------
+function letterForDate(d) {
+  const i = state.schedule.days.indexOf(weekdayOf(d));
+  return i < 0 ? null : (i % 2 === 0 ? 'A' : 'B');
+}
+function scheduleText() { return state.schedule.days.map(d => WEEKDAYS[d] + ' (' + letterForDate(addDays(weekStart(todayStr()), (d + 6) % 7)) + ')').join(', '); }
+function nextSession() {
+  const t = todayStr();
+  for (let i = 1; i <= 21; i++) {
+    const d = addDays(t, i);
+    const L = letterForDate(d);
+    if (L && !absenceOn(d)) return { date: d, letter: L };
+  }
+  return { date: null, letter: null };
+}
+function todayPlan() {
+  const t = todayStr();
+  const ctx = sessionContext(t);
+  const letter = letterForDate(t);
+  const done = logsOn(t).length > 0;
+  let title, sub;
+  if (ctx.mode === 'vacances') {
+    title = 'Aujourd\'hui : routine seulement';
+    sub = (ctx.absence ? 'Absence' + (ctx.absence.label ? ' · ' + esc(ctx.absence.label) : '') + ' jusqu\'au ' + fmtDate(ctx.absence.end) : 'Mode vacances') + '. ' + SHORT_ROUTINE_TXT;
+  } else if (ctx.hard && ctx.hard.choice === 'routine') {
+    title = 'Aujourd\'hui : routine seulement';
+    sub = 'Jour difficile : ça ne compte pas comme un échec. ' + SHORT_ROUTINE_TXT;
+  } else if (!letter) {
+    title = 'Aujourd\'hui : routine seulement';
+    const wd = weekdayOf(t);
+    sub = (GYM_DAYS.includes(wd) ? 'Pas de séance prévue aujourd\'hui.' : 'Jour maison.') + ' Routine de 10 min.';
+    const nx = nextSession();
+    if (nx.date) sub += ' Prochaine séance : ' + WEEKDAYS[weekdayOf(nx.date)] + ' (séance ' + nx.letter + ').';
+  } else {
+    title = 'Aujourd\'hui : séance ' + letter;
+    sub = SESSIONS[letter].name;
+    if (ctx.hard) sub += ' · version douce (jour difficile)';
+    else if (ctx.mode === 'doux') sub += ctx.short ? ' · version courte et douce' : ' · version douce';
+    else if (ctx.mode === 'reprise') sub += ' · reprise douce';
+    else if (ctx.deload) sub += ' · semaine de décharge';
+  }
+  if (done) sub = '✓ Séance faite aujourd\'hui. ' + sub;
+  return { letter: ctx.hideSessions ? null : letter, title, sub, ctx, done };
+}
+
+function todayBannerHtml(inWorkout) {
+  const p = todayPlan();
+  const hardLbl = p.ctx.hard ? '🌧️ Jour difficile ✓' : '🌧️ Jour difficile';
+  let extra = '';
+  if (p.ctx.mode === 'reprise') extra = `<div class="notice" style="margin:0 0 12px;">${REPRISE.icon} ${REPRISE.lines.join(' ')}</div>`;
+  if (p.ctx.deload) extra = `<div class="notice" style="margin:0 0 12px;">🌿 Semaine de décharge jusqu'au ${fmtDate(state.deload.end)} : -30 % de séries, mêmes charges, pas d'augmentation.</div>`;
+  return `
+    <div class="today-banner">
+      <div style="min-width:0;flex:1 1 200px;">
+        <div class="tb-title">${p.title}</div>
+        <div class="tb-sub">${p.sub}</div>
+      </div>
+      <div class="chip-row">
+        ${!inWorkout && p.letter ? `<button class="btn btn-primary" style="padding:8px 14px;font-size:13px;" onclick="openSession('${p.letter}')">Commencer</button>` : ''}
+        ${!inWorkout && !p.letter ? `<button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="showPage('diastasis')">🫁 Routine</button>` : ''}
+        <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="openHardDay()">${hardLbl}</button>
+      </div>
+    </div>${extra}`;
+}
+function renderTodayBanner(id, inWorkout) { const el = $id(id); if (el) el.innerHTML = todayBannerHtml(inWorkout); }
+function openSession(L) { state.workoutView = L; save(); showPage('workout'); }
+
+// ---------- Jour difficile ----------
+let _hardReason = '';
+function openHardDay() {
+  const h = state.hardDays[todayStr()];
+  _hardReason = h ? h.reason : '';
+  const reasons = ['Règles', 'Mal dormi', 'Douleur', 'Fatigue', 'Autre'];
+  openModal('Jour difficile', `
+    <div class="text-sm" style="line-height:1.6;margin-bottom:12px;">Pour aujourd'hui seulement : séance douce ou routine. Ton mode reste « ${esc(modeLabel(state.mode))} » et ce jour ne compte pas comme un échec.</div>
+    <div class="chip-row" id="hardReasons" style="margin-bottom:14px;">${reasons.map(r => `<button class="chip ${_hardReason === r ? 'active' : ''}" onclick="pickHardReason(this,'${r}')">${r}</button>`).join('')}</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-primary w-full" onclick="setHardDay('douce')">🌙 Séance douce</button>
+      <button class="btn btn-ghost w-full" onclick="setHardDay('routine')">🫁 Routine seulement</button>
+      ${h ? '<button class="btn btn-ghost w-full" onclick="clearHardDay()">Annuler le jour difficile</button>' : ''}
+    </div>`);
+}
+function pickHardReason(btn, r) {
+  _hardReason = _hardReason === r ? '' : r;
+  document.querySelectorAll('#hardReasons .chip').forEach(c => c.classList.toggle('active', c === btn && _hardReason === r));
+}
+function setHardDay(choice) {
+  state.hardDays[todayStr()] = { reason: _hardReason, choice };
+  save(); closeModal();
+  showToast(choice === 'routine' ? '🫁 Routine seulement aujourd\'hui. Prends soin de toi.' : '🌙 Séance douce aujourd\'hui. Prends soin de toi.');
+  refreshActive();
+}
+function clearHardDay() { delete state.hardDays[todayStr()]; save(); closeModal(); refreshActive(); }
+
+// ---------- Mode ----------
+function setMode(k) {
+  if (!MODES[k] || state.mode === k) return;
+  state.mode = k; save();
+  showToast(MODES[k].icon + ' Mode ' + MODES[k].label + (k === 'vacances' ? ' · tu peux aussi noter tes dates d\'absence dans Ma stratégie' : ''));
+  refreshActive();
+}
+function renderModeCard(id) {
+  const el = $id(id);
+  if (!el) return;
+  const m = MODES[state.mode];
+  const rep = state.mode === 'normal' && repriseInfo().active;
+  const abs = absenceOn(todayStr());
+  el.innerHTML = `
+    ${id === 'modeCardDash' ? todayBannerHtml(false) : ''}
+    <div class="flex justify-between items-center flex-wrap gap-3">
+      <div class="section-title">Mode actif</div>
+      <div class="chip-row"><span class="badge ${m.badge}">${m.icon} ${m.label}</span>${rep ? `<span class="badge ${REPRISE.badge}">${REPRISE.icon} ${REPRISE.label}</span>` : ''}${abs ? `<span class="badge badge-cyan">🏖️ Absence en cours</span>` : ''}</div>
+    </div>
+    <div class="mode-switch">${Object.keys(MODES).map(k => `<button class="mode-btn ${state.mode === k ? 'active' : ''}" onclick="setMode('${k}')">${MODES[k].icon} ${MODES[k].label}</button>`).join('')}</div>
+    <div class="mode-lines">${m.lines.join('<br>')}</div>
+    ${rep ? `<div class="mode-lines" style="margin-top:8px;">${REPRISE.lines.join('<br>')}</div>` : ''}
+    ${state.mode === 'doux' ? `<label class="dome-chip" style="margin-top:10px;"><input type="checkbox" ${state.douxShort ? 'checked' : ''} onchange="state.douxShort=this.checked;save();refreshActive()"> Version courte : 1 séance d'environ 30 min dans la semaine</label>` : ''}`;
+}
+
+// ---------- Discipline (7 jours glissants) et semaine ----------
+function disciplineWindow() {
+  let planned = 0, done = 0, routineDays = 0, routineDone = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = dateMinus(i);
+    if (absenceOn(d)) continue;                    // absence : jour neutre
+    const n = logsOn(d).length;
+    const hard = state.hardDays[d];
+    done += n;
+    const sched = state.mode !== 'vacances' && state.schedule.days.includes(weekdayOf(d));
+    if (sched && !(i === 0 && !n) && !(hard && !n)) planned++;
+    if (routineCount(d) >= 3) { routineDays++; routineDone++; }
+    else if (i !== 0 && !hard) routineDays++;
+  }
+  if (state.mode === 'doux' && state.douxShort) planned = Math.min(planned, 1);
+  return { planned, done, routineDays, routineDone };
+}
+function weekSummary() {
+  const t = todayStr(), ws = weekStart(t);
+  let planned = 0, routine = 0;
+  const days = WEEK_ORDER.map(wd => {
+    const d = addDays(ws, (wd + 6) % 7);
+    const abs = absenceOn(d);
+    const L = letterForDate(d);
+    const sched = !!L && !abs && state.mode !== 'vacances';
+    if (sched) planned++;
+    if (routineCount(d) >= 3) routine++;
+    return { d, wd, L: sched ? L : null, abs: !!abs, done: logsOn(d).length > 0, hard: !!state.hardDays[d], today: d === t };
+  });
+  if (state.mode === 'doux' && state.douxShort) planned = Math.min(planned, 1);
+  const done = state.workoutLogs.filter(l => weekStart(l.date) === ws).length;
+  const nextAbs = state.absences.filter(a => a.end >= t).sort((a, b) => a.start < b.start ? -1 : 1)[0] || null;
+  return { planned, done, routine, days, nextAbs };
+}
+function renderWeekCard() {
+  const el = $id('weekCard');
+  if (!el) return;
+  const w = weekSummary();
+  const t = todayStr();
+  const pct = w.planned ? Math.min(100, Math.round(w.done / w.planned * 100)) : 100;
+  const absTxt = w.nextAbs
+    ? (w.nextAbs.start <= t ? 'En cours jusqu\'au ' + fmtDate(w.nextAbs.end) : 'Du ' + fmtDate(w.nextAbs.start) + ' au ' + fmtDate(w.nextAbs.end)) + (w.nextAbs.label ? ' · ' + esc(w.nextAbs.label) : '')
+    : 'Aucune de prévue';
+  const m = MODES[state.mode];
+  el.innerHTML = `
+    <div class="section-header mb-4"><div class="section-title">Cette semaine</div><span class="badge ${m.badge}">${m.icon} ${m.label}</span></div>
+    <div class="chip-row" style="margin-bottom:12px;">${w.days.map(x => {
+      const mark = x.done ? '✓' : x.abs ? '🏖️' : x.hard ? '🌧️' : x.L ? x.L : '·';
+      return `<span class="chip ${x.today ? 'active' : ''}" style="cursor:default;padding:6px 9px;" title="${WEEKDAYS[x.wd]}">${WEEKDAYS_SHORT[x.wd]} ${mark}</span>`;
+    }).join('')}</div>
+    <div class="stat-row"><span class="stat-name">Séances prévues</span><span class="stat-val">${w.planned}</span></div>
+    <div class="stat-row"><span class="stat-name">Séances faites</span><span class="stat-val">${w.done} / ${w.planned}</span></div>
+    <div class="progress-track" style="margin:4px 0 8px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="stat-row"><span class="stat-name">Routine (jours)</span><span class="stat-val">${w.routine}</span></div>
+    <div class="stat-row"><span class="stat-name">Prochaine absence</span><span class="stat-val" style="text-align:right;">${absTxt}</span></div>
+    <div class="text-xs text-muted" style="margin-top:8px;">A et B = séances prévues · ✓ faite · 🏖️ absence · 🌧️ jour difficile. Une séance manquée n'est pas un échec : la régularité compte plus que l'intensité.</div>`;
+}
+
+// ---------- Suggestions (jamais automatiques) ----------
+function thirdSessionCheck() {
+  if (state.schedule.days.length !== 2 || state.mode !== 'normal') return null;
+  const t = todayStr();
+  if (state.suggest.thirdUntil && t <= state.suggest.thirdUntil) return null;
+  const cur = weekStart(t), from = addDays(cur, -28);
+  for (let w = 1; w <= 4; w++) {
+    const ws = addDays(cur, -7 * w);
+    if (state.workoutLogs.filter(l => weekStart(l.date) === ws).length < 2) return null;
+  }
+  const logs = state.workoutLogs.filter(l => l.date >= from && l.date < cur);
+  if (logs.some(l => l.dome)) return null;
+  const pains = [];
+  for (let i = 0; i < 28; i++) { const v = state.painLogs[addDays(from, i)]; if (typeof v === 'number') pains.push(v); }
+  if (!pains.length) return null;
+  const avg = Math.round(pains.reduce((a, b) => a + b, 0) / pains.length * 10) / 10;
+  return avg <= 2 ? { avg } : null;
+}
+function dismissThird() { state.suggest.thirdUntil = addDays(todayStr(), 28); save(); refreshActive(); }
+function renderDashSuggestions() {
+  const el = $id('dashSuggestions');
+  if (!el) return;
+  let html = '';
+  const third = thirdSessionCheck();
+  if (third) html += `
+    <div class="card mb-6 suggest-card">
+      <div class="section-title mb-3">💡 Une 3e séance ?</div>
+      <div class="text-sm" style="line-height:1.6;">4 semaines de suite avec 2 séances faites, douleur au dos moyenne ${fmtNum(third.avg)}/10 et aucun dôme noté. Tu pourrais ajouter une séance le mardi ou le vendredi. <strong>À valider avec ton kiné.</strong></div>
+      <div class="chip-row" style="margin-top:12px;">
+        <button class="btn btn-primary" style="padding:8px 14px;font-size:13px;" onclick="showPage('strategie')">Voir mon rythme</button>
+        <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="dismissThird()">Pas maintenant</button>
+      </div>
+    </div>`;
+  if (deloadDue()) html += `
+    <div class="card mb-6 suggest-card">
+      <div class="section-title mb-3">🌿 Semaine de décharge proposée</div>
+      <div class="text-sm" style="line-height:1.6;">Tu as 6 semaines de séances réalisées. Une semaine plus légère (-30 % de séries, mêmes charges, pas d'augmentation) aide le corps à récupérer. C'est toi qui choisis.</div>
+      <div class="chip-row" style="margin-top:12px;">
+        <button class="btn btn-primary" style="padding:8px 14px;font-size:13px;" onclick="acceptDeload()">Faire la décharge</button>
+        <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;" onclick="refuseDeload()">Pas cette fois</button>
+      </div>
+    </div>`;
+  if (deloadActive()) html += `
+    <div class="card mb-6">
+      <div class="flex justify-between items-center flex-wrap gap-3">
+        <div class="text-sm">🌿 Semaine de décharge jusqu'au <strong>${fmtDate(state.deload.end)}</strong> : -30 % de séries.</div>
+        <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="stopDeload()">Arrêter la décharge</button>
+      </div>
+    </div>`;
+  el.innerHTML = html;
+}
+function renderDashV3() { renderModeCard('modeCardDash'); renderWeekCard(); renderDashSuggestions(); }
+
+// ---------- Ma stratégie : rythme, absences, questions kiné ----------
+function renderScheduleCard() {
+  const el = $id('scheduleCard');
+  if (!el) return;
+  const ws = weekStart(todayStr());
+  el.innerHTML = `
+    <div class="section-title mb-3">📅 Mon rythme</div>
+    <div class="text-sm text-muted" style="line-height:1.6;">Tes jours de salle : les séances A et B s'enchaînent dans l'ordre de la semaine. La routine de 10 min se fait tous les jours à la maison.</div>
+    <div class="chip-row" style="margin-top:12px;">${WEEK_ORDER.map(d => {
+      if (!GYM_DAYS.includes(d)) return `<button class="chip" disabled>${WEEKDAYS_SHORT[d]} · maison</button>`;
+      const on = state.schedule.days.includes(d);
+      const L = on ? letterForDate(addDays(ws, (d + 6) % 7)) : '';
+      return `<button class="chip ${on ? 'active' : ''}" onclick="toggleScheduleDay(${d})">${WEEKDAYS_SHORT[d]}${on ? ' · ' + L : ''}</button>`;
+    }).join('')}</div>
+    <div class="text-xs text-muted" style="margin-top:10px;line-height:1.5;">Au début : 2 séances, lundi et jeudi. Ajoute une 3e séance seulement après l'accord de ton kiné.</div>`;
+}
+function toggleScheduleDay(d) {
+  const days = state.schedule.days;
+  const i = days.indexOf(d);
+  if (i >= 0) {
+    if (days.length === 1) return showToast('Garde au moins un jour de séance');
+    days.splice(i, 1);
+  } else {
+    if (days.length >= 2 && !confirm('Ajouter une ' + (days.length + 1) + 'e séance par semaine ? À valider avec ton kiné.')) return;
+    days.push(d); days.sort((a, b) => a - b);
+  }
+  save(); refreshActive();
+}
+
+function renderAbsencesCard() {
+  const el = $id('absencesCard');
+  if (!el) return;
+  const t = todayStr();
+  el.innerHTML = `
+    <div class="section-title mb-3">🏖️ Mes absences</div>
+    <div class="text-sm text-muted" style="line-height:1.6;">Vacances, déplacement, maladie… Pendant une absence, seule la routine est proposée et les jours manqués ne comptent pas comme des échecs. À la fin, une semaine de reprise douce démarre toute seule.</div>
+    <div style="margin:10px 0;">${state.absences.length ? state.absences.map(a => `
+      <div class="list-row">
+        <div class="grow"><strong>${fmtDate(a.start, { day: '2-digit', month: 'short', year: 'numeric' })} → ${fmtDate(a.end, { day: '2-digit', month: 'short', year: 'numeric' })}</strong>${a.label ? ' · ' + esc(a.label) : ''}${a.start <= t && t <= a.end ? ' <span class="badge badge-cyan">en cours</span>' : ''}</div>
+        <button class="icon-btn" aria-label="Modifier" onclick="editAbsence('${a.id}')">✏️</button>
+        <button class="icon-btn" aria-label="Supprimer" onclick="deleteAbsence('${a.id}')">🗑️</button>
+      </div>`).join('') : '<div class="text-sm text-muted">Aucune absence enregistrée.</div>'}</div>
+    <input type="hidden" id="absId" value="">
+    <div class="form-row">
+      <div class="input-group" style="margin:0;"><label>Début</label><input type="date" id="absStart"></div>
+      <div class="input-group" style="margin:0;"><label>Fin</label><input type="date" id="absEnd"></div>
+      <div class="input-group" style="margin:0;"><label>Libellé</label><input type="text" id="absLabel" placeholder="Ex : vacances"></div>
+    </div>
+    <div class="chip-row" style="margin-top:10px;">
+      <button class="btn btn-primary" style="padding:8px 14px;font-size:13px;" id="absSaveBtn" onclick="saveAbsence()">Ajouter l'absence</button>
+      <button class="btn btn-ghost" style="padding:8px 14px;font-size:13px;display:none;" id="absCancelBtn" onclick="renderAbsencesCard()">Annuler</button>
+    </div>`;
+}
+function editAbsence(id) {
+  const a = state.absences.find(x => x.id === id);
+  if (!a) return;
+  $id('absId').value = a.id; $id('absStart').value = a.start; $id('absEnd').value = a.end; $id('absLabel').value = a.label;
+  $id('absSaveBtn').textContent = 'Enregistrer'; $id('absCancelBtn').style.display = '';
+  $id('absStart').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function saveAbsence() {
+  const id = $id('absId').value, start = $id('absStart').value, end = $id('absEnd').value, label = $id('absLabel').value.trim();
+  if (!start || !end) return showToast('⚠️ Choisis une date de début et de fin');
+  if (end < start) return showToast('⚠️ La fin doit être après le début');
+  const a = state.absences.find(x => x.id === id);
+  if (a) Object.assign(a, { start, end, label });
+  else state.absences.push({ id: uid(), start, end, label });
+  state.absences.sort((x, y) => x.start < y.start ? -1 : 1);
+  save(); showToast(a ? '✓ Absence modifiée' : '✓ Absence ajoutée'); refreshActive();
+}
+function deleteAbsence(id) {
+  if (!confirm('Supprimer cette absence ?')) return;
+  state.absences = state.absences.filter(a => a.id !== id);
+  save(); refreshActive();
+}
+
+function renderKineCard() {
+  const el = $id('kineCard');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="section-header mb-3"><div class="section-title">🩺 Questions pour mon kiné / sage-femme</div>
+      <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="exportPDF()">PDF</button></div>
+    <div class="text-sm text-muted" style="line-height:1.6;margin-bottom:8px;">Note tes questions au fil des jours et coche-les une fois posées. Elles sont incluses dans l'export PDF.</div>
+    ${state.kineQuestions.map(q => `
+      <div class="list-row" style="align-items:flex-start;">
+        <div class="checklist-item ${q.done ? 'done' : ''}" style="padding:0;border:none;margin:0;" onclick="toggleKineQ('${q.id}')"><div class="check-circle">${q.done ? '✓' : ''}</div></div>
+        <div class="grow">
+          <input type="text" value="${esc(q.text)}" style="font-size:13px;padding:7px 10px;" onchange="updateKineQ('${q.id}','text',this.value)">
+          <input type="text" value="${esc(q.answer)}" placeholder="Réponse ou conseil reçu" style="font-size:12px;padding:6px 10px;margin-top:6px;" onchange="updateKineQ('${q.id}','answer',this.value)">
+        </div>
+        <button class="icon-btn" aria-label="Supprimer" onclick="deleteKineQ('${q.id}')">🗑️</button>
+      </div>`).join('') || '<div class="text-sm text-muted">Aucune question pour l\'instant.</div>'}
+    <div class="form-row" style="margin-top:10px;">
+      <input type="text" id="newKineQ" placeholder="Nouvelle question">
+      <button class="btn btn-primary" style="flex:0 0 auto;padding:10px 16px;font-size:13px;" onclick="addKineQ()">Ajouter</button>
+    </div>`;
+}
+function addKineQ() { const v = $id('newKineQ').value.trim(); if (!v) return; state.kineQuestions.push({ id: uid(), text: v, done: false, answer: '' }); save(); renderKineCard(); }
+function updateKineQ(id, f, v) { const q = state.kineQuestions.find(x => x.id === id); if (q) { q[f] = v; save(); } }
+function toggleKineQ(id) { const q = state.kineQuestions.find(x => x.id === id); if (q) { q.done = !q.done; save(); renderKineCard(); } }
+function deleteKineQ(id) { if (!confirm('Supprimer cette question ?')) return; state.kineQuestions = state.kineQuestions.filter(x => x.id !== id); save(); renderKineCard(); }
+function setKineOk(k, v) { state.kineOk[k] = !!v; save(); renderWorkout(); }
+
+function renderStrategieV3() { renderModeCard('modeCardStrat'); renderScheduleCard(); renderAbsencesCard(); renderKineCard(); }
+
+// ---------- Historique & double progression ----------
+function sortedLogs() { return state.workoutLogs.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.timestamp || 0) - (b.timestamp || 0)); }
+function exHistory(ex) {
+  const out = [];
+  sortedLogs().forEach(l => (l.exercises || []).forEach(e => {
+    if ((ex.id && e.id === ex.id) || e.name === ex.name) {
+      const sets = (e.sets || []).filter(s => s.done);
+      if (sets.length) out.push({ log: l, ex: e, sets });
+    }
+  }));
+  return out;
+}
+function topW(sets) { return Math.max(0, ...sets.map(s => parseFloat(s.weight) || 0)); }
+function sumReps(sets) { return sets.reduce((a, s) => a + (parseInt(s.reps) || 0), 0); }
+function setsText(sets, load) {
+  if (!load) return sets.map(s => parseInt(s.reps) || '?').join(', ') + ' rép.';
+  const parts = [];
+  sets.forEach(s => {
+    const w = parseFloat(s.weight) || 0, r = parseInt(s.reps) || '?';
+    const last = parts[parts.length - 1];
+    if (last && last.w === w) last.r.push(r); else parts.push({ w, r: [r] });
+  });
+  return parts.map(p => fmtNum(p.w) + ' kg × ' + p.r.join(', ')).join(' · ');
+}
+function logFlag(l) { return !!l && ((typeof l.pain === 'number' && l.pain > 3) || !!l.dome); }
+function topReached(h, ex) {
+  const planned = h.ex.setsPlanned || (h.ex.sets || []).length || ex.sets;
+  if (h.sets.length < planned) return false;
+  const cap = h.log.rpeCap || PHASES[Math.max(0, Math.min(2, (h.log.phase || 1) - 1))].rpe;
+  return h.sets.every(s => (parseInt(s.reps) || 0) >= ex.max && (s.rpe === '' || s.rpe == null || (parseFloat(s.rpe) || 0) <= cap));
+}
+function exercisePainCount(name) {
+  return state.workoutLogs.filter(l => typeof l.pain === 'number' && l.pain > 3 && (l.exercises || []).some(e => e.name === name && (e.sets || []).some(s => s.done))).length;
+}
+function progressionFor(ex, ctx) {
+  const h = exHistory(ex);
+  const unit = ex.unit ? ' ' + ex.unit : '';
+  const res = { last: '', best: null, trend: '', text: '', cls: '', weight: null };
+  if (!h.length) {
+    res.text = ex.load ? `Première fois : choisis une charge confortable (RPE ≤ ${ctx.rpe}), sans dôme.` : `Première fois : vise ${ex.min} à ${ex.max}${unit}, sans dôme.`;
+    return res;
+  }
+  const last = h[h.length - 1];
+  const lastW = topW(last.sets);
+  res.last = 'Dernière fois (' + fmtDate(last.log.date) + ') : ' + setsText(last.sets, ex.load);
+  if (ex.load) { const b = Math.max(0, ...h.filter(x => countsForRecords(x.log)).map(x => topW(x.sets))); if (b > 0) res.best = b; }
+  if (h.length >= 2) {
+    const prev = h[h.length - 2];
+    const a = ex.load ? topW(prev.sets) : sumReps(prev.sets), b = ex.load ? lastW : sumReps(last.sets);
+    res.trend = b > a ? '↗' : b < a ? '↘' : '→';
+  }
+  const kg = w => fmtNum(w) + ' kg';
+  if (ctx.mode === 'doux' || ctx.hard) {
+    const cur = getCurrentPhase();
+    const prevPh = h.filter(x => (x.log.phase || 1) < cur && countsForRecords(x.log));
+    const cap = prevPh.length ? Math.max(...prevPh.map(x => topW(x.sets))) : null;
+    res.cls = 'hold';
+    if (ex.load) {
+      res.weight = cap != null ? Math.min(cap, lastW) : lastW;
+      res.text = 'Version douce : pas de progression ni de record aujourd\'hui. ' + (cap != null ? `Charge max : ${kg(cap)} (phase précédente).` : 'Ne dépasse pas ta dernière charge, RPE ≤ ' + ctx.rpe + '.');
+    } else res.text = 'Version douce : pas de progression aujourd\'hui, amplitude confortable.';
+    return res;
+  }
+  if (ctx.mode === 'reprise') {
+    res.cls = 'hold';
+    if (ex.load && lastW > 0) { res.weight = round05(lastW * 0.8); res.text = `Reprise douce : ≈ 80 % de ta dernière charge → ${kg(res.weight)}, RPE ≤ ${ctx.rpe}.`; }
+    else res.text = `Reprise douce : vise le bas de la fourchette (${ex.min}${unit}), RPE ≤ ${ctx.rpe}.`;
+    return res;
+  }
+  if (ctx.deload) {
+    res.cls = 'hold'; res.weight = ex.load ? lastW : null;
+    res.text = 'Semaine de décharge : ' + (ex.load ? `même charge (${kg(lastW)}), ` : '') + 'moins de séries, pas d\'augmentation cette semaine.';
+    return res;
+  }
+  const lastOverall = sortedLogs().slice(-1)[0];
+  if (logFlag(last.log) || logFlag(lastOverall)) {
+    const fl = logFlag(last.log) ? last.log : lastOverall;
+    const why = [fl.pain > 3 ? 'douleur au dos > 3/10' : '', fl.dome ? 'dôme noté' : ''].filter(Boolean).join(' et ');
+    res.cls = 'hold'; res.weight = ex.load ? lastW : null;
+    res.text = `Dernière séance : ${why}. Pas d'augmentation : ` + (ex.load && lastW > 0 ? `garde ${kg(lastW)} ou allège à ${kg(round05(lastW * 0.9))}` : 'garde le même nombre de répétitions ou réduis l\'amplitude') + ', ou prends l\'alternative.';
+    return res;
+  }
+  if (countsForRecords(last.log) && !last.log.deload && last.log.mode !== 'reprise' && topReached(last, ex)) {
+    res.cls = 'up';
+    if (ex.load) { res.weight = lastW + 2.5; res.text = `Haut de la fourchette atteint sur toutes les séries, sans dôme ni douleur : essaie +2,5 kg → ${kg(res.weight)}.`; }
+    else res.text = 'Haut de la fourchette atteint sur toutes les séries, sans dôme ni douleur : ajoute 1 répétition par série.';
+    return res;
+  }
+  res.weight = ex.load ? lastW : null;
+  res.text = (ex.load && lastW > 0 ? `Garde ${kg(lastW)} et vise` : 'Vise') + ` ${ex.max}${unit} sur chaque série (RPE ≤ ${ctx.rpe}) avant d'augmenter.`;
+  return res;
+}
+
+// ---------- Séances A / B ----------
+function sessionExercises(L, ctx) {
+  let exs = SESSIONS[L].exercises.map(e => e.gate ? (state.kineOk[e.gate] ? e.on : e.off) : e);
+  if (ctx && ctx.short) exs = exs.filter(e => e.load).slice(0, 2).concat(exs.filter(e => !e.load).slice(0, 1));
+  return exs;
+}
+function setsFor(ex, ctx) { return Math.max(1, Math.round(ex.sets * ctx.factor)); }
+function metaFor(key) { if (!state.sessionMeta[key]) state.sessionMeta[key] = { pain: 0, dome: false }; return state.sessionMeta[key]; }
+function setMetaS(key, field, val) {
+  metaFor(key)[field] = val; save();
+  if (field === 'pain') { const e = $id('sessPainVal'); if (e) e.textContent = val; }
+}
+function updSet(key, exId, i, field, val) {
+  const a = state.workoutSets[key] && state.workoutSets[key][exId];
+  if (a && a[i]) { a[i][field] = val; save(); }
+}
+function toggleSetS(L, exId, i) {
+  const a = state.workoutSets['s' + L] && state.workoutSets['s' + L][exId];
+  if (a && a[i]) { a[i].done = !a[i].done; save(); renderSession(L); }
+}
+function renderSession(L) {
+  const el = $id('workoutContent');
+  if (!el) return;
+  const ctx = sessionContext(todayStr());
+  const ph = PHASES[getCurrentPhase() - 1];
+  if (ctx.hideSessions) {
+    const vac = ctx.mode === 'vacances';
+    el.innerHTML = `<div class="card" style="text-align:center;padding:36px 20px;">
+      <div style="font-size:52px;margin-bottom:10px;">${vac ? '🏖️' : '🫁'}</div>
+      <div style="font-family:'Nunito',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px;">Routine seulement aujourd'hui</div>
+      <div class="text-muted" style="line-height:1.6;">${vac ? 'Séances masquées pendant les vacances ou une absence.' : 'Jour difficile : on garde juste la routine.'}<br>${SHORT_ROUTINE_TXT}<br>Ce jour ne compte pas comme un échec.</div>
+      <div class="chip-row" style="justify-content:center;margin-top:16px;">
+        <button class="btn btn-primary" onclick="showPage('diastasis')">🫁 Faire la routine</button>
+        ${vac ? '' : '<button class="btn btn-ghost" onclick="_hardReason=(state.hardDays[todayStr()]||{}).reason||\'\';setHardDay(\'douce\')">🌙 Plutôt une séance douce</button>'}
+      </div></div>`;
+    return;
+  }
+  const S = SESSIONS[L];
+  const key = 's' + L;
+  if (!state.workoutSets[key]) state.workoutSets[key] = {};
+  const meta = metaFor(key);
+  const exs = sessionExercises(L, ctx);
+  const total = exs.reduce((a, e) => a + setsFor(e, ctx), 0);
+  const modeBadge = ctx.hard ? '<span class="badge badge-rose">🌧️ Jour difficile · douce</span>'
+    : ctx.mode === 'doux' ? `<span class="badge badge-rose">🌙 Doux${ctx.short ? ' · courte' : ''}</span>`
+    : ctx.mode === 'reprise' ? `<span class="badge badge-gold">${REPRISE.icon} Reprise douce</span>`
+    : ctx.deload ? '<span class="badge badge-sage">🌿 Décharge -30 %</span>'
+    : '<span class="badge badge-sage">🌱 Normal</span>';
+  const modeNote = (ctx.mode === 'doux' || ctx.hard) ? 'Séance douce : RPE ≤ 5, séries réduites, pas de record aujourd\'hui. Adapte l\'horaire et écoute ton corps.'
+    : ctx.mode === 'reprise' ? REPRISE.lines.join(' ')
+    : ctx.deload ? 'Semaine de décharge : -30 % de séries, mêmes charges, pas d\'augmentation.' : '';
+  let html = `
+    <div class="card mb-4" style="background:linear-gradient(135deg,var(--sand),var(--sand-dark));">
+      <div class="card-title">Séance ${L} · ${ph.icon} Phase ${ph.n}</div>
+      <div style="font-family:'Nunito',sans-serif;font-size:22px;font-weight:800;line-height:1.25;">${S.icon} ${S.name}</div>
+      <div class="chip-row" style="margin-top:10px;">${modeBadge}<span class="badge badge-gold">${ctx.short ? '≈ 30 min' : S.duration}</span><span class="badge badge-rose">${exs.length} exercices · ${total} séries · RPE ≤ ${ctx.rpe}</span></div>
+      ${modeNote ? `<div class="notice" style="margin-top:12px;">${modeNote}</div>` : ''}
+      ${L === 'B' ? `<label class="dome-chip" style="margin-top:12px;"><input type="checkbox" ${state.kineOk.squat ? 'checked' : ''} onchange="setKineOk('squat',this.checked)"> Mon kiné a validé le step-up / goblet squat (sinon : leg press)</label>` : ''}
+      <details class="fold" open><summary>🔥 Échauffement obligatoire (5 min)</summary>
+        <ul class="phase-list">${WARMUP.map(w => `<li>${w}</li>`).join('')}</ul></details>
+      <div class="notice warn" style="margin-top:12px;">Expire à l'effort. Si un dôme apparaît au centre du ventre, allège ou change d'exercice. Douleur au dos au-dessus de 3/10 : tu arrêtes l'exercice.</div>
+    </div>`;
+  exs.forEach(ex => {
+    const n = setsFor(ex, ctx);
+    const p = progressionFor(ex, ctx);
+    let sets = state.workoutSets[key][ex.id];
+    if (!Array.isArray(sets)) sets = state.workoutSets[key][ex.id] = [];
+    while (sets.length < n) sets.push({ weight: ex.load && p.weight ? p.weight : '', reps: '', rpe: ctx.rpe, done: false });
+    while (sets.length > n && !sets[sets.length - 1].done) sets.pop();
+    const pains = exercisePainCount(ex.name);
+    const range = `${ex.min}-${ex.max}`;
+    html += `
+    <div class="exercise-card">
+      <div class="flex justify-between items-start gap-3">
+        <div style="min-width:0;">
+          <div class="exercise-name">${ex.name}</div>
+          <div class="exercise-meta">${n} séries · ${range}${ex.unit ? ' ' + ex.unit : ' rép.'}${ex.load ? '' : ' · poids du corps'}</div>
+        </div>
+        <span class="badge badge-${ex.group === 'core' ? 'gold' : ex.group === 'cuisses' ? 'sage' : 'rose'}">${GROUP_LABELS[ex.group]}</span>
+      </div>
+      <div class="prog-hint ${p.cls}">
+        ${p.last ? `<div>${p.last}${p.trend ? ` <span class="trend">${p.trend}</span>` : ''}</div>` : ''}
+        ${p.best ? `<div>Meilleure charge : <strong>${fmtNum(p.best)} kg</strong></div>` : ''}
+        <div>${p.text}</div>
+      </div>
+      ${pains >= 2 ? `<div class="notice warn" style="margin:8px 0;">Cet exercice semble te faire mal (${pains} séances avec douleur > 3/10) : remplace-le par l'alternative ou montre-le à ton kiné.</div>` : ''}
+      ${ex.tip ? `<div class="text-xs text-muted" style="margin:8px 0;line-height:1.5;">💡 ${ex.tip}</div>` : ''}
+      ${ex.alt ? `<details class="fold"><summary>Alternative si besoin</summary><p>${ex.alt}</p></details>` : ''}
+      <div class="sets-grid" style="margin:10px 0 8px;">
+        <span class="set-label">Série</span><span class="set-label">${ex.load ? 'Charge (kg)' : 'Charge'}</span><span class="set-label">Reps</span><span class="set-label">RPE</span><span class="set-label">✓</span>
+      </div>
+      ${sets.map((s, i) => `
+      <div class="sets-grid" style="margin-bottom:6px;">
+        <span style="font-size:13px;color:var(--text-muted);text-align:center;">${i + 1}</span>
+        ${ex.load ? `<input type="number" inputmode="decimal" class="set-input" value="${esc(s.weight)}" placeholder="kg" min="0" step="0.5" onchange="updSet('${key}','${ex.id}',${i},'weight',this.value)">` : '<span style="font-size:12px;color:var(--text-muted);text-align:center;">—</span>'}
+        <input type="number" inputmode="numeric" class="set-input" value="${esc(s.reps)}" placeholder="${range}" min="0" onchange="updSet('${key}','${ex.id}',${i},'reps',this.value)">
+        <input type="number" inputmode="numeric" class="set-input" value="${esc(s.rpe)}" min="1" max="10" onchange="updSet('${key}','${ex.id}',${i},'rpe',this.value)">
+        <button class="set-check ${s.done ? 'done' : ''}" aria-label="Série faite" onclick="toggleSetS('${L}','${ex.id}',${i})">${s.done ? '✓' : ''}</button>
+      </div>`).join('')}
+      <div style="margin-top:8px;">
+        <input type="text" placeholder="Notes sur cet exercice..." style="font-size:12px;padding:7px 12px;" value="${esc(state.workoutSets[key][ex.id + '_note'] || '')}" onchange="state.workoutSets['${key}']['${ex.id}_note']=this.value;save()">
+      </div>
+    </div>`;
+  });
+  html += `
+    <div class="card" style="margin-top:16px;">
+      <div class="section-title mb-3">Bilan de séance</div>
+      <div class="pain-quick" style="border:none;margin:0;padding:0;">
+        <label for="sessPain">Douleur au bas du dos en fin de séance : <strong id="sessPainVal">${meta.pain}</strong>/10</label>
+        <input type="range" id="sessPain" min="0" max="10" value="${meta.pain}" oninput="setMetaS('${key}','pain',parseInt(this.value))">
+      </div>
+      <label class="dome-chip"><input type="checkbox" ${meta.dome ? 'checked' : ''} onchange="setMetaS('${key}','dome',this.checked)"> J'ai vu un dôme sur le ventre pendant la séance</label>
+      <button class="btn btn-primary w-full" style="margin-top:16px;" onclick="completeSession('${L}')">✓ Valider la séance</button>
+    </div>`;
+  el.innerHTML = html;
+}
+function completeSession(L) {
+  const t = todayStr();
+  const ctx = sessionContext(t);
+  if (ctx.hideSessions) return showToast('Routine seulement aujourd\'hui');
+  const key = 's' + L;
+  const meta = metaFor(key);
+  const store = state.workoutSets[key] || {};
+  const exercises = sessionExercises(L, ctx).map(ex => ({
+    id: ex.id, name: ex.name, group: ex.group, load: !!ex.load, min: ex.min, max: ex.max, setsPlanned: setsFor(ex, ctx),
+    sets: (store[ex.id] || []).map(s => ({ weight: ex.load ? (parseFloat(s.weight) || 0) : 0, reps: s.reps, rpe: s.rpe, done: !!s.done })),
+    note: store[ex.id + '_note'] || ''
+  }));
+  const doneSets = exercises.reduce((a, ex) => a + ex.sets.filter(s => s.done).length, 0);
+  if (!doneSets) return showToast('⚠️ Coche au moins une série faite');
+  const volume = Math.round(exercises.reduce((tot, ex) => tot + ex.sets.filter(s => s.done).reduce((a, s) => a + s.weight * (parseFloat(s.reps) || 0), 0), 0));
+  const log = {
+    date: t, session: L, dayName: 'Séance ' + L + ' · ' + SESSIONS[L].short, exercises, totalVolume: volume,
+    pain: meta.pain, dome: meta.dome, phase: getCurrentPhase(), rpeCap: ctx.rpe,
+    mode: ctx.mode, hard: !!ctx.hard, deload: !!ctx.deload, short: !!ctx.short, timestamp: Date.now()
+  };
+  const i = state.workoutLogs.findIndex(l => l.date === t && l.session === L);
+  if (i >= 0) state.workoutLogs[i] = log; else state.workoutLogs.push(log);
+  const prev = state.painLogs[t];
+  state.painLogs[t] = Math.max(typeof prev === 'number' ? prev : 0, meta.pain);
+  delete state.workoutSets[key];
+  delete state.sessionMeta[key];
+  save();
+  let msg = '🎉 Séance ' + L + ' validée · ' + doneSets + ' séries';
+  if (meta.pain > 3 || meta.dome) msg += ' — la prochaine fois : garde la charge ou allège';
+  showToast(msg, 5000);
+  updateSidebarInfo();
+  renderWorkout();
+}
+
+// ---------- Analyse : volume par groupe, douleur vs séances ----------
+function renderAnalyseV3() {
+  const cur = weekStart(todayStr());
+  const weeks = Array.from({ length: 8 }, (_, i) => addDays(cur, -7 * (7 - i)));
+  const vol = { fessiers: weeks.map(() => 0), cuisses: weeks.map(() => 0), core: weeks.map(() => 0) };
+  state.workoutLogs.forEach(l => {
+    const wi = weeks.indexOf(weekStart(l.date));
+    if (wi < 0) return;
+    (l.exercises || []).forEach(e => {
+      const g = e.group || groupOf(e.name);
+      if (vol[g]) vol[g][wi] += (e.sets || []).filter(s => s.done).length;
+    });
+  });
+  const lg = $id('volumeLegend');
+  if (lg) lg.innerHTML = Object.keys(GROUP_LABELS).map(g => `<span><i style="background:${GROUP_COLORS[g]}"></i>${GROUP_LABELS[g]}</span>`).join('');
+  const pl = sortedLogs().filter(l => typeof l.pain === 'number').slice(-12);
+  const list = $id('painSessionList');
+  if (list) {
+    const bad = pl.filter(l => l.pain > 3).slice(-5).reverse();
+    list.innerHTML = bad.length ? '<div class="text-xs text-muted" style="margin-top:10px;">Séances avec douleur > 3/10 :</div>' + bad.map(l => `
+      <div class="stat-row"><span class="stat-name" style="min-width:0;">${fmtDate(l.date)} · ${esc(l.dayName)}<div class="text-xs text-muted">${(l.exercises || []).filter(e => (e.sets || []).some(s => s.done)).map(e => esc(e.name) + (topW((e.sets || []).filter(s => s.done)) ? ' ' + fmtNum(topW((e.sets || []).filter(s => s.done))) + ' kg' : '')).join(', ')}</div></span><span class="badge badge-rose">${l.pain}/10</span></div>`).join('')
+      : '<div class="text-xs text-muted" style="margin-top:10px;">Aucune séance avec douleur > 3/10. Continue d\'écouter ton corps.</div>';
+  }
+  const alerts = $id('exercisePainAlerts');
+  if (alerts) {
+    const names = [...new Set(state.workoutLogs.flatMap(l => (l.exercises || []).map(e => e.name)))];
+    const hurt = names.map(n => ({ n, c: exercisePainCount(n) })).filter(x => x.c >= 2);
+    alerts.innerHTML = hurt.length ? `<div class="card mb-6"><div class="section-title mb-3">⚠️ Exercices à surveiller</div>${hurt.map(x => `<div class="notice warn" style="margin:8px 0;"><strong>${esc(x.n)}</strong> · ${x.c} séances avec douleur > 3/10. Cet exercice semble te faire mal : remplace-le par l'alternative ou montre-le à ton kiné.</div>`).join('')}</div>` : '';
+  }
+  setTimeout(() => {
+    drawChart('volumeChart', weeks.map(w => fmtDate(w)), Object.keys(vol).map(g => ({ data: vol[g], color: GROUP_COLORS[g] })), { min: 0 });
+    drawChart('painSessionChart', pl.map(l => fmtDate(l.date)), [{ data: pl.map(l => l.pain), color: '#EC4899', fill: true }], { min: 0, max: 10 });
+  }, 80);
 }
 
 // Run
